@@ -110,6 +110,26 @@ class CaffeineManager: ObservableObject {
             .store(in: &cancellables)
 
         updateLidAngleSensorRequirement()
+        reapManagedCaffeinateProcesses()
+    }
+
+    /// Sapphire's own caffeinate invocations. Other uses, including display wake, are left alone.
+    nonisolated static func isManagedCaffeinateCommand(_ command: String) -> Bool {
+        let parts = command.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let executable = parts.first,
+              executable == "caffeinate" || executable.hasSuffix("/caffeinate") else {
+            return false
+        }
+
+        let args = Array(parts.dropFirst())
+        return matchesManagedFlags(["-d", "-i", "-m", "-s"], args)
+            || matchesManagedFlags(["-i", "-m", "-s"], args)
+    }
+
+    private nonisolated static func matchesManagedFlags(_ flags: [String], _ args: [String]) -> Bool {
+        if args == flags { return true }
+        guard args.count == flags.count + 2, args[flags.count] == "-w" else { return false }
+        return Array(args.prefix(flags.count)) == flags && Int(args[flags.count + 1]) != nil
     }
 
     func toggle() {
@@ -435,8 +455,11 @@ class CaffeineManager: ObservableObject {
         if let task = caffeineTask, task.isRunning {
             return true
         }
-
+        // The handle can say the process is gone while it is still alive.
+        // Identify it by command line instead of killing a possibly reused pid.
+        caffeineTask?.terminationHandler = nil
         caffeineTask = nil
+        reapManagedCaffeinateProcesses()
         return startCaffeinateProcess()
     }
 
@@ -444,11 +467,12 @@ class CaffeineManager: ObservableObject {
     private func startCaffeinateProcess() -> Bool {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
-        if autoStartedByBatteryDischarge {
-            task.arguments = ["-i", "-m", "-s"]
-        } else {
-            task.arguments = ["-d", "-i", "-m", "-s"]
-        }
+        var arguments = autoStartedByBatteryDischarge
+            ? ["-i", "-m", "-s"]
+            : ["-d", "-i", "-m", "-s"]
+        // Exit when Sapphire exits, including Xcode Stop and force quit.
+        arguments.append(contentsOf: ["-w", String(ProcessInfo.processInfo.processIdentifier)])
+        task.arguments = arguments
         task.terminationHandler = { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, self.shouldRemainActive else { return }
@@ -471,12 +495,42 @@ class CaffeineManager: ObservableObject {
     }
 
     private func terminateCaffeinateProcess() {
-        guard let task = caffeineTask else { return }
-        task.terminationHandler = nil
-        if task.isRunning {
-            task.terminate()
-        }
+        caffeineTask?.terminationHandler = nil
         caffeineTask = nil
+        reapManagedCaffeinateProcesses()
+    }
+
+    /// Kills Sapphire caffeinate processes that outlived their Process handle.
+    /// Launchd adopts them, and their sleep assertions stay until they are killed.
+    private func reapManagedCaffeinateProcesses() {
+        let listing = Process()
+        listing.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        listing.arguments = ["-lf", "caffeinate"]
+        let pipe = Pipe()
+        listing.standardOutput = pipe
+        listing.standardError = FileHandle.nullDevice
+
+        do {
+            try listing.run()
+        } catch {
+            os_log("CaffeineManager: Failed to list caffeinate processes: %{public}@", error.localizedDescription)
+            return
+        }
+
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        listing.waitUntilExit()
+        guard let output = String(data: data, encoding: .utf8) else { return }
+
+        for line in output.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard let separator = trimmed.firstIndex(of: " ") else { continue }
+            let pidString = trimmed[..<separator]
+            let command = trimmed[trimmed.index(after: separator)...].trimmingCharacters(in: .whitespaces)
+            guard let pid = pid_t(pidString), pid > 1 else { continue }
+            guard Self.isManagedCaffeinateCommand(String(command)) else { continue }
+            os_log("CaffeineManager: Reaping orphaned caffeinate pid %{public}d", pid)
+            kill(pid, SIGKILL)
+        }
     }
 
     private func requestHelperSleepDisabled(_ disabled: Bool) {
