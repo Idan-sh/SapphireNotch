@@ -1031,7 +1031,6 @@ struct Settings: Codable, Equatable {
     var swipeActionSettings: SwipeActionSettings = .init()
     var swipeToDismissLiveActivity: Bool = true
     var hideLiveActivityInFullScreen: Bool = false
-    var hideActivitiesInFullScreen: [String: Bool] = [:]
     var showPersistentStatsLiveActivity: Bool = false
     var showPersistentBatteryLiveActivity: Bool = false
     var showPersistentWeatherLiveActivity: Bool = true

@@ -1541,13 +1541,6 @@ struct LiveActivitiesSettingsView: View {
         )
     }
 
-    private func hideInFullScreenBinding(for type: LiveActivityType) -> Binding<Bool> {
-        return Binding(
-            get: { settings.settings.hideActivitiesInFullScreen[type.rawValue, default: false] },
-            set: { settings.settings.hideActivitiesInFullScreen[type.rawValue] = $0 }
-        )
-    }
-
     private func binding(for statType: StatType) -> Binding<StatThreshold> {
         return Binding(
             get: { settings.settings.statThresholds[statType, default: StatThreshold()] },
@@ -1588,22 +1581,8 @@ struct LiveActivitiesSettingsView: View {
                     Divider().padding(.leading, 20)
                     ToggleRow(title: "Hide All in Full Screen", description: "Automatically hide all live activities when an app is in full screen.", isOn: $settings.settings.hideLiveActivityInFullScreen)
 
-                    DisclosureGroup("Advanced: Hide Specific Activities in Full Screen") {
-                        VStack(spacing: 0) {
-                            ForEach(LiveActivityType.allCases) { activityType in
-                                Toggle(activityType.displayName, isOn: hideInFullScreenBinding(for: activityType))
-                                    .padding(.vertical, 8)
-                            }
-                        }
-                        .padding(.top, 10)
-                    }
-                    .padding()
-                    .disabled(settings.settings.hideLiveActivityInFullScreen)
-                    .opacity(settings.settings.hideLiveActivityInFullScreen ? 0.5 : 1.0)
-
                 }
                 .modifier(SettingsContainerModifier())
-                .animation(.default, value: settings.settings.hideLiveActivityInFullScreen)
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Persistent Activity").font(.headline).padding([.top, .horizontal])

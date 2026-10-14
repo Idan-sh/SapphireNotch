@@ -71,27 +71,6 @@ enum ActivityType: Int, Equatable, Comparable, CaseIterable {
         case .finance: self = .finance
         }
     }
-
-    func toLiveActivityType() -> LiveActivityType? {
-        switch self {
-        case .music: return .music
-        case .weather, .persistentWeather: return .weather
-        case .calendar: return .calendar
-        case .reminder: return .reminders
-        case .timer: return .timers
-        case .battery, .persistentBattery: return .battery
-        case .eyeBreak: return .eyeBreak
-        case .desktopChange: return .desktop
-        case .focusModeChange: return .focus
-        case .fileShelf: return .fileShelf
-        case .fileProgress: return .fileProgress
-        case .microphone: return .microphone
-        case .stats, .persistentStats: return .stats
-        case .sports: return .sports
-        case .finance: return .finance
-        default: return nil
-        }
-    }
 }
 
 private struct SystemHUDIdentifier: Hashable {
@@ -117,14 +96,6 @@ class LiveActivityManager: ObservableObject {
     var showLyricsBinding: Binding<Bool>?
     var isFullViewActivity: Bool {
         if case .full = activityContent { true } else { false }
-    }
-
-    private var notchDisplayIsFullScreen: Bool {
-        if activeAppMonitor.isFullScreen {
-            let displayID = activeAppMonitor.fullScreenDisplayID.map(String.init) ?? "nil"
-            logger.info("notchDisplayIsFullScreen: app fullscreen on displayID=\(displayID); per-notch suppression is active")
-        }
-        return false
     }
 
     // MARK: - Private Properties
@@ -476,7 +447,6 @@ class LiveActivityManager: ObservableObject {
             activeAppMonitor.$isLyricsAllowedForActiveApp
                 .removeDuplicates()
                 .mapToVoid(),
-            activeAppMonitor.$isFullScreen.removeDuplicates().mapToVoid(),
             activeAppMonitor.$activeAppBundleID.removeDuplicates().mapToVoid(),
             focusModeManager.$currentStatus.removeDuplicates().mapToVoid(),
             UpdateChecker.shared.$status.mapToVoid(),
@@ -652,13 +622,6 @@ class LiveActivityManager: ObservableObject {
         if self.currentActivity == .battery, let state = batteryMonitor.currentState, !state.isPluggedIn, self.dismissalTimer != nil {
             return
         }
-        if notchDisplayIsFullScreen && settingsModel.settings.hideLiveActivityInFullScreen {
-            consumeBlockedEphemeralActivities(winningType: nil)
-            if currentActivity != .none {
-                setActivity(type: .none, content: .none)
-            }
-            return
-        }
         if !musicWidget.shouldShowLiveActivity {
             musicWidget.showQuickPeek = false
         }
@@ -688,32 +651,19 @@ class LiveActivityManager: ObservableObject {
             guard snoozedActivities[activityType] == nil else { continue }
             guard let checker = activityCheckers[activityType] else { continue }
 
-            if notchDisplayIsFullScreen {
-                if let liveActivitySettingsType = activityType.toLiveActivityType(),
-                   settingsModel.settings.hideActivitiesInFullScreen[liveActivitySettingsType.rawValue] == true {
-                    logger.info("full-screen: blocking activity \(activityType.rawValue) (hidden-in-fullscreen set)")
-                    continue
-                }
-            }
-
             if let candidate = checker() {
                 winningCandidate = candidate
                 break
             }
         }
 
-        let fullScreenSettingsType = settingsModel.settings.hideActivitiesInFullScreen
-        let isFullScreen = notchDisplayIsFullScreen
-
         if winningCandidate == nil,
-           !(isFullScreen && fullScreenSettingsType[LiveActivityType.stats.rawValue] == true),
            snoozedActivities[.persistentStats] == nil,
            let candidate = checkForPersistentStats() {
             winningCandidate = candidate
         }
 
         if winningCandidate == nil,
-           !(isFullScreen && fullScreenSettingsType[LiveActivityType.battery.rawValue] == true),
            snoozedActivities[.persistentBattery] == nil,
            let candidate = checkForPersistentBattery() {
             winningCandidate = candidate
@@ -740,14 +690,6 @@ class LiveActivityManager: ObservableObject {
             guard activityType != winningType else { continue }
             guard snoozedActivities[activityType] == nil else { continue }
             guard let checker = activityCheckers[activityType] else { continue }
-
-            if notchDisplayIsFullScreen {
-                if let liveActivitySettingsType = activityType.toLiveActivityType(),
-                   settingsModel.settings.hideActivitiesInFullScreen[liveActivitySettingsType.rawValue] == true {
-                    logger.info("full-screen: blocking activity \(activityType.rawValue) (hidden-in-fullscreen set)")
-                    continue
-                }
-            }
 
             guard checker() != nil else { continue }
             consumeEphemeralActivity(activityType)

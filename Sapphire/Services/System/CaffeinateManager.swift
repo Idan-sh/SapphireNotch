@@ -110,7 +110,9 @@ class CaffeineManager: ObservableObject {
             .store(in: &cancellables)
 
         updateLidAngleSensorRequirement()
-        reapManagedCaffeinateProcesses()
+        Self.reaperQueue.async {
+            Self.killManagedCaffeinateProcesses()
+        }
     }
 
     /// Sapphire's own caffeinate invocations. Other uses, including display wake, are left alone.
@@ -459,8 +461,17 @@ class CaffeineManager: ObservableObject {
         // Identify it by command line instead of killing a possibly reused pid.
         caffeineTask?.terminationHandler = nil
         caffeineTask = nil
-        reapManagedCaffeinateProcesses()
-        return startCaffeinateProcess()
+        Self.reaperQueue.async { [weak self] in
+            Self.killManagedCaffeinateProcesses()
+            Task { @MainActor [weak self] in
+                guard let self, self.shouldRemainActive else { return }
+                guard self.caffeineTask?.isRunning != true else { return }
+                if self.startCaffeinateProcess() {
+                    self.updateActiveState()
+                }
+            }
+        }
+        return false
     }
 
     @discardableResult
@@ -497,12 +508,15 @@ class CaffeineManager: ObservableObject {
     private func terminateCaffeinateProcess() {
         caffeineTask?.terminationHandler = nil
         caffeineTask = nil
-        reapManagedCaffeinateProcesses()
+        Self.reaperQueue.async {
+            Self.killManagedCaffeinateProcesses()
+        }
     }
 
-    /// Kills Sapphire caffeinate processes that outlived their Process handle.
-    /// Launchd adopts them, and their sleep assertions stay until they are killed.
-    private func reapManagedCaffeinateProcesses() {
+    private nonisolated static let reaperQueue = DispatchQueue(label: "com.idansh.sapphire.caffeinate-reaper")
+
+    /// pgrep blocks on its pipe. Running that on the main thread wedges the notch update.
+    private nonisolated static func killManagedCaffeinateProcesses() {
         let listing = Process()
         listing.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
         listing.arguments = ["-lf", "caffeinate"]
@@ -527,7 +541,7 @@ class CaffeineManager: ObservableObject {
             let pidString = trimmed[..<separator]
             let command = trimmed[trimmed.index(after: separator)...].trimmingCharacters(in: .whitespaces)
             guard let pid = pid_t(pidString), pid > 1 else { continue }
-            guard Self.isManagedCaffeinateCommand(String(command)) else { continue }
+            guard isManagedCaffeinateCommand(String(command)) else { continue }
             os_log("CaffeineManager: Reaping orphaned caffeinate pid %{public}d", pid)
             kill(pid, SIGKILL)
         }
