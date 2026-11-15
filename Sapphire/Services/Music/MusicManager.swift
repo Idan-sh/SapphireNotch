@@ -1181,6 +1181,10 @@ class MusicManager: ObservableObject {
         }
 
         let playing = sources.filter { resolvedIsPlaying(from: $0.value.payload) == true }
+        if playing.isEmpty,
+           let kept = IdleMediaSourcePolicy.keptKey(currentKey: currentSourceKey, listedKeys: sources.keys) {
+            return kept
+        }
         let pool = playing.isEmpty ? sources : playing
 
         let preferredKey: String?
