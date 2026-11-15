@@ -152,11 +152,11 @@ struct NotchActivityContentView: View {
                 return AnyView(QuickPeekView(title: title, artist: artist))
             case .lyrics(let text, let id):
                 let view = Text(text)
-                    .font(.system(size: NotchConfiguration.lyricsFontSize, weight: .semibold, design: .rounded))
+                    .font(.system(size: config.contentMetrics.lyricsFontSize, weight: .semibold, design: .rounded))
                     .foregroundColor(musicWidget.accentColor.opacity(0.9))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .frame(maxWidth: NotchConfiguration.lyricsMaxWidth)
+                    .frame(maxWidth: config.contentMetrics.lyricsMaxWidth)
                     .transition(.opacity.animation(.easeInOut(duration: 0.3)))
                     .id("lyric-\(id.uuidString)")
                     .onTapGesture { showLyrics = true }
@@ -172,11 +172,11 @@ struct NotchActivityContentView: View {
                 return nil
             case .commentary(let text, let id):
                 let view = Text(text)
-                    .font(.system(size: NotchConfiguration.lyricsFontSize, weight: .semibold, design: .rounded))
+                    .font(.system(size: config.contentMetrics.lyricsFontSize, weight: .semibold, design: .rounded))
                     .foregroundColor(.white.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .frame(maxWidth: NotchConfiguration.lyricsMaxWidth)
+                    .frame(maxWidth: config.contentMetrics.lyricsMaxWidth)
                     .transition(.opacity.animation(.easeInOut(duration: 0.3)))
                     .id("sports-comment-\(id)")
                 return AnyView(view)

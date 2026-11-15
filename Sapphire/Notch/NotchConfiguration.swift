@@ -289,7 +289,8 @@ struct ResolvedNotchConfiguration {
     let activityContentHorizontalPadding: CGFloat
     let activityDefaultHorizontalPadding: CGFloat
     let activityWithContentHorizontalPadding: CGFloat
-    let activityContentBottomPadding = NotchConfiguration.activityContentBottomPadding
+    let contentMetrics: NotchContentMetrics
+    var activityContentBottomPadding: CGFloat { contentMetrics.activityContentBottomPadding }
     let contentUpdateDelay = NotchConfiguration.contentUpdateDelay
     let activityAnimationOutDelay = NotchConfiguration.activityAnimationOutDelay
     let autoContentRenderDelay = NotchConfiguration.autoContentRenderDelay
@@ -304,6 +305,10 @@ struct ResolvedNotchConfiguration {
         self.activityContentHorizontalPadding = 15 * screenHeightAdj
         self.activityDefaultHorizontalPadding = 13 * screenHeightAdj
         self.activityWithContentHorizontalPadding = 15 * screenHeightAdj
+        self.contentMetrics = NotchContentMetrics(
+            widthAdjustment: screenWidthAdj,
+            heightAdjustment: screenHeightAdj
+        )
 
         var baseWidth: CGFloat
         var baseHeight: CGFloat

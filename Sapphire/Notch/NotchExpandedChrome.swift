@@ -183,25 +183,25 @@ struct NotchExpandedChrome: View {
                     }
                 }) {
                     NotchCapsuleBackButtonContent()
-                        .padding(.leading, NotchConfiguration.navHeaderLeadingPadding + 10)
+                        .padding(.leading, config.contentMetrics.navHeaderLeadingPadding + 10)
                 }
-                .padding(.top, NotchConfiguration.navHeaderTopPadding)
+                .padding(.top, config.contentMetrics.navHeaderTopPadding)
                 .buttonStyle(.sapphireInteractive())
 
                 if mode == .musicPlayer, musicWidget.activeMediaSources.count > 1 {
                     NotchMediaSourceSwitcher()
                         .environmentObject(musicWidget)
-                        .padding(.top, NotchConfiguration.navHeaderTopPadding)
+                        .padding(.top, config.contentMetrics.navHeaderTopPadding)
                         .padding(.leading, 6)
                 }
 
                 if let title = currentViewTitle {
                     Text(title)
-                        .font(.system(size: NotchConfiguration.navHeaderTitleFontSize, weight: .bold))
+                        .font(.system(size: config.contentMetrics.navHeaderTitleFontSize, weight: .bold))
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .foregroundColor(.white.opacity(0.9))
-                        .padding(.top, NotchConfiguration.navHeaderTitleTopPadding)
+                        .padding(.top, config.contentMetrics.navHeaderTitleTopPadding)
                 }
                 Spacer()
             }
@@ -249,7 +249,7 @@ struct NotchExpandedChrome: View {
                 }
             )
         }
-        .padding(.horizontal, NotchConfiguration.defaultModeIconsHorizontalPadding)
+        .padding(.horizontal, config.contentMetrics.defaultModeIconsHorizontalPadding)
         .frame(height: config.initialSize.height)
         .frame(width: max(animatedWidth, iconsIntrinsicWidth))
     }
