@@ -339,6 +339,7 @@ class SystemHUDManager: ObservableObject {
             isBrightnessKey = true
         case NX_KEYTYPE_MUTE:
             if !settings.settings.enableVolumeHUD { return false }
+            if !canRenderHUDOnCursorDisplay(isVolume: true) { return false }
             if isKeyDown { DispatchQueue.main.async { self.handleMute() } }
             return true
         default:
@@ -347,6 +348,7 @@ class SystemHUDManager: ObservableObject {
 
         if isVolumeKey && !settings.settings.enableVolumeHUD { return false }
         if isBrightnessKey && !settings.settings.enableBrightnessHUD { return false }
+        if !canRenderHUDOnCursorDisplay(isVolume: isVolumeKey) { return false }
 
         guard let validAction = action else { return false }
 
@@ -363,6 +365,24 @@ class SystemHUDManager: ObservableObject {
         }
 
         return true
+    }
+
+    private func canRenderHUDOnCursorDisplay(isVolume: Bool) -> Bool {
+        let style = isVolume
+            ? settings.settings.effectiveVolumeHUDStyle
+            : settings.settings.effectiveBrightnessHUDStyle
+        return HUDKeyRouting.shouldConsumeKey(
+            style: style,
+            cursorDisplayHasVisibleNotch: Self.cursorDisplayHasVisibleNotch()
+        )
+    }
+
+    private static func cursorDisplayHasVisibleNotch() -> Bool {
+        let mouse = NSEvent.mouseLocation
+        guard let cursorScreen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) else {
+            return false
+        }
+        return CursorPosition.visibleNotchWindows.contains { $0.screen == cursorScreen }
     }
 
     private func handleMute() {
