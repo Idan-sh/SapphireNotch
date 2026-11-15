@@ -68,6 +68,10 @@ struct NotchController: View {
     @State private var autoContentOpacity: Double = 0
     @State private var activityBlurRadius: CGFloat = 0
     @State private var activityContentScale: CGFloat = 1.0
+
+    private var reduceMotion: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
     @State private var canRenderAutoContent: Bool = false
     @State private var isAnimatingActivityOut = false
     @State public var isFileDropTargeted: Bool = false
@@ -1055,13 +1059,18 @@ self.notchWidget = NotchWidgetView(calendarViewModel: calendarViewModel)
             activitySwitchBlurWindowEnd = Date().addingTimeInterval(Self.activitySwitchBlurWindow)
             blurRemovalTask?.cancel()
             blurRemovalTask = nil
-            activityBlurRadius = config.activityBlurRadiusMax
-            activityContentScale = 0.9
-            DispatchQueue.main.async {
-                withAnimation(config.focusPullAnimation) {
-                    self.activityBlurRadius = 0
-                    self.activityContentScale = 1.0
+            if ActivityTransitionMotion.animatesBlurAndScale(reduceMotion: reduceMotion) {
+                activityBlurRadius = config.activityBlurRadiusMax
+                activityContentScale = 0.9
+                DispatchQueue.main.async {
+                    withAnimation(config.focusPullAnimation) {
+                        self.activityBlurRadius = 0
+                        self.activityContentScale = 1.0
+                    }
                 }
+            } else {
+                activityBlurRadius = 0
+                activityContentScale = 1.0
             }
         }
 
@@ -1142,7 +1151,13 @@ self.notchWidget = NotchWidgetView(calendarViewModel: calendarViewModel)
 
             withAnimation(idleMorphAnimation) {
                 shadowOpacity = 0
-                if wasShowingActivity { activityBlurRadius = 20; activityContentScale = 0.9; autoContentOpacity = 0 }
+                if wasShowingActivity {
+                    autoContentOpacity = 0
+                    if ActivityTransitionMotion.animatesBlurAndScale(reduceMotion: reduceMotion) {
+                        activityBlurRadius = 20
+                        activityContentScale = 0.9
+                    }
+                }
                 animatedWidth = config.initialSize.width; animatedHeight = config.initialSize.height
                 animatedContentScale = 1.0
                 isPinned = false
@@ -1177,7 +1192,13 @@ self.notchWidget = NotchWidgetView(calendarViewModel: calendarViewModel)
             shadowOpacity = 0
 
             if isLiveActivityActive && (oldState == .autoExpanded || oldState == .hoverExpanded) {
-                withAnimation(config.activityBlurAnimation) { activityBlurRadius = config.activityBlurRadiusMax; autoContentOpacity = 0; activityContentScale = 1.05 }
+                withAnimation(config.activityBlurAnimation) {
+                    autoContentOpacity = 0
+                    if ActivityTransitionMotion.animatesBlurAndScale(reduceMotion: reduceMotion) {
+                        activityBlurRadius = config.activityBlurRadiusMax
+                        activityContentScale = 1.05
+                    }
+                }
             }
 
             withAnimation(self.expansionAnimation) {
@@ -1205,7 +1226,12 @@ self.notchWidget = NotchWidgetView(calendarViewModel: calendarViewModel)
             if isCollapsingFromClick {
                 cancelWidgetSwitchProtection()
                 self.canRenderAutoContent = false
-                withAnimation(config.blurAnimation) { activityContentScale = 0.92; activityBlurRadius = config.activityBlurRadiusMax * 1.5 }
+                if ActivityTransitionMotion.animatesBlurAndScale(reduceMotion: reduceMotion) {
+                    withAnimation(config.blurAnimation) {
+                        activityContentScale = 0.92
+                        activityBlurRadius = config.activityBlurRadiusMax * 1.5
+                    }
+                }
             } else {
                 self.canRenderAutoContent = true; self.autoContentOpacity = 1
             }
@@ -1918,7 +1944,8 @@ self.notchWidget = NotchWidgetView(calendarViewModel: calendarViewModel)
               (abs(targetWidth - animatedWidth) > epsilon || abs(targetHeight - animatedHeight) > epsilon) else { return }
 
         let currentActivityType = liveActivityManager.currentActivity
-        let isExemptFromBlur = (currentActivityType == .music || currentActivityType == .systemHUD)
+        let isExemptFromBlur = ActivityTransitionMotion.animatesBlurAndScale(reduceMotion: reduceMotion) == false
+            || (currentActivityType == .music || currentActivityType == .systemHUD)
             || Date() < activitySwitchBlurWindowEnd
 
         if !isExemptFromBlur {
