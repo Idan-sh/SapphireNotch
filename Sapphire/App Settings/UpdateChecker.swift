@@ -469,7 +469,10 @@ exit 0
     private func isInstallPathUserWritable() -> Bool {
         let appURL = URL(fileURLWithPath: Bundle.main.bundlePath)
         let parentPath = appURL.deletingLastPathComponent().path
-        return FileManager.default.isWritableFile(atPath: parentPath)
+        return InstallPathPolicy.isUserWritable(
+            parentWritable: FileManager.default.isWritableFile(atPath: parentPath),
+            bundleWritable: FileManager.default.isWritableFile(atPath: appURL.path)
+        )
     }
 
     private func copyInstallerToTemporaryDirectory(scriptPath: String) throws -> String {
