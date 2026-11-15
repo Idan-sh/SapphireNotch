@@ -108,11 +108,12 @@ class PowerStateController: ObservableObject {
             let currentCharge = currentSettings.useHardwareBatteryPercentage
                 ? await batteryManager.getHardwareBatteryPercentage()
                 : batteryState.level
-            let atOrAboveLimit = currentCharge >= currentSettings.batteryChargeLimit
-            let shouldInhibit =
-                currentSettings.stopChargingWhenSleeping
-                || atOrAboveLimit
-                || (currentSettings.batteryChargeLimit < 100 && batteryState.isCharging)
+            let shouldInhibit = ChargeLimitPolicy.shouldInhibitForSleep(
+                charge: currentCharge,
+                limit: currentSettings.batteryChargeLimit,
+                isCharging: batteryState.isCharging,
+                stopChargingWhenSleeping: currentSettings.stopChargingWhenSleeping
+            )
 
             if shouldInhibit {
                 if isAppleSilicon {
@@ -180,17 +181,15 @@ class PowerStateController: ObservableObject {
 
             batteryManager.setDischarge(discharging: false)
 
-            var shouldCharge = true
-            var currentManagementState: ManagementState = .charging
-
-            if currentSettings.sailingModeEnabled {
-                let sailingLowerBound = currentSettings.batteryChargeLimit - currentSettings.sailingModeLowerLimit
-                if currentCharge >= currentSettings.batteryChargeLimit { shouldCharge = false; currentManagementState = .inhibited }
-                else if currentCharge < sailingLowerBound { shouldCharge = true }
-                else { shouldCharge = batteryState.isCharging; if !shouldCharge { currentManagementState = .sailing } }
-            } else {
-                if currentCharge >= currentSettings.batteryChargeLimit { shouldCharge = false; currentManagementState = .inhibited }
-            }
+            let awake = ChargeLimitPolicy.awakeDecision(
+                charge: currentCharge,
+                limit: currentSettings.batteryChargeLimit,
+                sailingEnabled: currentSettings.sailingModeEnabled,
+                sailingLowerLimit: currentSettings.sailingModeLowerLimit,
+                isCharging: batteryState.isCharging
+            )
+            var shouldCharge = awake.shouldCharge
+            var currentManagementState = awake.state
 
             if currentSettings.heatProtectionEnabled && shouldCharge && batteryState.isCharging {
                 let temp = await batteryManager.getBatteryTemperature()
@@ -222,15 +221,21 @@ class PowerStateController: ObservableObject {
                 settings: currentSettings
             )
 
-            if isAppleSilicon {
-                let mode = await batteryManager.currentChargeControlMode()
-                if mode == .firmware {
-                    batteryManager.setChargeLimit(shouldCharge ? 100 : currentSettings.batteryChargeLimit)
+            if !ChargeLimitPolicy.leavesChargingToMacOS(
+                limit: currentSettings.batteryChargeLimit,
+                shouldCharge: shouldCharge,
+                holdApplied: batteryManager.chargeHoldApplied
+            ) {
+                if isAppleSilicon {
+                    let mode = await batteryManager.currentChargeControlMode()
+                    if mode == .firmware {
+                        batteryManager.setChargeLimit(shouldCharge ? 100 : currentSettings.batteryChargeLimit)
+                    } else {
+                        batteryManager.enableCharging(shouldCharge)
+                    }
                 } else {
-                    batteryManager.enableCharging(shouldCharge)
+                    batteryManager.setChargeLimit(shouldCharge ? 100 : currentSettings.batteryChargeLimit)
                 }
-            } else {
-                batteryManager.setChargeLimit(shouldCharge ? 100 : currentSettings.batteryChargeLimit)
             }
 
             let ledColor = calculateMagSafeLEDColor(chargeState: batteryState, inhibited: !shouldCharge)
@@ -461,6 +466,24 @@ class BatteryManager {
     private var lastChargingCommand: Bool?
     private var lastDischargeCommand: Bool?
     private var lastLEDCommand: Int?
+    private static let chargeHoldKey = "sapphire.chargeHoldApplied"
+
+    /// Whether a charge limit or pause Sapphire sent may still be holding the battery.
+    /// A missing value counts as held, so the first launch after this change still releases once.
+    var chargeHoldApplied: Bool {
+        UserDefaults.standard.object(forKey: Self.chargeHoldKey) as? Bool ?? true
+    }
+
+    private func noteChargeHold() {
+        UserDefaults.standard.set(true, forKey: Self.chargeHoldKey)
+    }
+
+    /// Called when a release succeeds. A hold sent after this command keeps the flag set.
+    private func noteChargeReleased() {
+        commandStateLock.lock(); defer { commandStateLock.unlock() }
+        guard lastChargingCommand != false, (lastChargeLimitCommand ?? 100) >= 100 else { return }
+        UserDefaults.standard.set(false, forKey: Self.chargeHoldKey)
+    }
 
     private func claimChargeLimit(_ value: Int) -> Bool {
         commandStateLock.lock(); defer { commandStateLock.unlock() }
@@ -611,12 +634,14 @@ class BatteryManager {
         }
         let recordFailure = self.recordFailure
         let recordSuccess = self.recordSuccess
+        if limit < 100 { noteChargeHold() }
         helper.setChargeLimit(limit) { [weak self] error in
             if let error = error {
                 self?.clearChargeLimitCommand(if: limit)
                 recordFailure()
                 print("[BatteryManager] Error setting charge limit: \(error.localizedDescription)")
             } else {
+                if limit >= 100 { self?.noteChargeReleased() }
                 recordSuccess()
             }
         }
@@ -630,12 +655,14 @@ class BatteryManager {
         }
         let recordFailure = self.recordFailure
         let recordSuccess = self.recordSuccess
+        if !enabled { noteChargeHold() }
         helper.enableCharging(enabled) { [weak self] error in
             if let error = error {
                 self?.clearChargingCommand(if: enabled)
                 recordFailure()
                 print("[BatteryManager] Error setting charging enabled (\(enabled)): \(error.localizedDescription)")
             } else {
+                if enabled { self?.noteChargeReleased() }
                 recordSuccess()
             }
         }
