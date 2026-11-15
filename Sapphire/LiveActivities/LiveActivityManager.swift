@@ -192,6 +192,7 @@ class LiveActivityManager: ObservableObject {
             .audioSwitch: { self.checkForAudioSwitch() },
             .bluetooth: { self.checkForBluetooth() },
             .focusModeChange: { self.checkForFocusMode() },
+            .focusSession: { self.checkForFocusSession() },
             .calendar: { self.checkForCalendar() },
             .reminder: { self.checkForReminder() },
             .battery: { self.checkForBatteryAlert() },
@@ -626,9 +627,11 @@ class LiveActivityManager: ObservableObject {
             musicWidget.showQuickPeek = false
         }
 
-        let userOrderedActivities = settingsModel.settings.liveActivityOrder.compactMap {
-            ActivityType(from: $0)
-        }
+        let userOrderedActivities = LiveActivityEvaluationOrder.expandingFocusSession(
+            settingsModel.settings.liveActivityOrder.compactMap {
+                ActivityType(from: $0)
+            }
+        )
 
         let absoluteHighPriority: [ActivityType] = [
             .lockScreen,
@@ -666,12 +669,6 @@ class LiveActivityManager: ObservableObject {
         if winningCandidate == nil,
            snoozedActivities[.persistentBattery] == nil,
            let candidate = checkForPersistentBattery() {
-            winningCandidate = candidate
-        }
-
-        if winningCandidate == nil,
-           snoozedActivities[.focusSession] == nil,
-           let candidate = checkForFocusSession() {
             winningCandidate = candidate
         }
 
