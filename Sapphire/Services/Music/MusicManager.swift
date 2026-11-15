@@ -2012,7 +2012,10 @@ class MusicManager: ObservableObject {
         }
 
         if let newArtwork = payload.artwork {
-            self.applyArtwork(newArtwork, trackIdentity: trackIdentity)
+            self.applyArtwork(
+                newArtwork,
+                trackIdentity: ArtworkApplyPolicy.trackIdentity(isSpotify: isSpotify, identity: trackIdentity)
+            )
         } else if switchingAwayFromSpotify {
             self.artwork = nil
             self.artworkURL = nil
