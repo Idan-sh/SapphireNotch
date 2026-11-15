@@ -97,6 +97,26 @@ struct CalendarViewModelTests {
         #expect(viewModel.monthGrid.map(\.id) == originalGridIDs)
     }
 
+    @Test func mondayStartMonthGridOpensOnMondayWhenTheMonthStartsThursday() {
+        var calendar = Calendar.current
+        calendar.firstWeekday = Day.monday.firstWeekday
+        let october18 = calendar.date(from: DateComponents(year: 2026, month: 10, day: 18, hour: 12))!
+        let viewModel = InteractiveCalendarViewModel(
+            calendarStartOfWeek: .monday,
+            now: { october18 },
+            notificationCenter: NotificationCenter(),
+            workspaceNotificationCenter: NotificationCenter()
+        )
+
+        let first = viewModel.monthGrid.first
+        let firstWeekday = calendar.component(.weekday, from: first?.date ?? .distantPast)
+        #expect(firstWeekday == calendar.firstWeekday)
+        #expect(first?.isCurrentMonth == false)
+
+        let column = viewModel.monthGrid.firstIndex { calendar.isDate($0.date, inSameDayAs: october18) }
+        #expect(column.map { $0 % 7 } == 6)
+    }
+
     @Test func notificationObserversDoNotRetainReleasedViewModel() {
         let calendarSource = CalendarSource(timeZone: timeZone("America/Los_Angeles"))
         let clock = TestClock(date(2026, 8, 11, hour: 12, calendar: calendarSource.calendar))

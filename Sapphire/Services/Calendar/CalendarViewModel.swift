@@ -97,7 +97,9 @@ class InteractiveCalendarViewModel: ObservableObject {
 
         var grid: [MonthGridItem] = []
 
-        let paddingDays = firstWeekday - calendar.firstWeekday
+        // ordinality is already 1-based from calendar.firstWeekday, so day one of the week is 1.
+        // Subtracting firstWeekday again shifts a Monday-start month one column early.
+        let paddingDays = firstWeekday - 1
         if paddingDays > 0 {
             for i in (0..<paddingDays).reversed() {
                 if let date = calendar.date(byAdding: .day, value: -i - 1, to: firstDayOfMonth) {
