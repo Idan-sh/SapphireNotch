@@ -7,6 +7,7 @@
 import XCTest
 @testable import Sapphire
 
+#if !PUBLIC_BUILD
 // MARK: - Auto-quit decision table
 
 final class SEAutoQuitPolicyTests: XCTestCase {
@@ -206,3 +207,4 @@ final class SEGreenMaximizePrefilterTests: XCTestCase {
         XCTAssertFalse(SEGreenMaximizePrefilter.isPlainClick(.maskAlternate))
     }
 }
+#endif

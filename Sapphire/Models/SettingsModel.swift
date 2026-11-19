@@ -10,7 +10,7 @@ import Combine
 import UniformTypeIdentifiers
 
 extension UTType {
-    static let sapphireSettingsBackup = UTType(exportedAs: "com.cshariq.sapphire.settings-backup")
+    static let sapphireSettingsBackup = UTType(exportedAs: "com.idansh.sapphire.settings-backup")
 }
 
 public struct StatThreshold: Codable, Equatable {
@@ -1041,7 +1041,22 @@ enum ShortcutIdentifier {
 }
 
 // MARK: - Main Settings Struct
+enum AutoOffMode: String, Codable, CaseIterable, Identifiable, Equatable {
+    case off, duration, time
+    var id: String { rawValue }
+    var displayName: String {
+        switch self {
+        case .off: "Off"
+        case .duration: "Duration"
+        case .time: "At time"
+        }
+    }
+}
+
 struct Settings: Codable, Equatable {
+    static let defaultAutoOffTime: Date =
+        Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: Date()) ?? Date()
+
     var animationProfile: AnimationProfile = .fluid
     var customAnimationConfiguration: CustomizableAnimationConfiguration = .init()
     var widgetSwitchEffect: WidgetSwitchEffect = .smooth
@@ -1235,7 +1250,7 @@ struct Settings: Codable, Equatable {
 
     var installedAppUpdatesEnabled: Bool = false
     var installedAppUpdateNotificationsEnabled: Bool = false
-    var notchButtonOrder: [NotchButtonType] = [.settings, .fileShelf, .notes, .clipboard, .intelligence, .focusSession, .spacer, .continuity, .battery, .multiAudio, .caffeine, .pin]
+    var notchButtonOrder: [NotchButtonType] = [.settings, .fileShelf, .notes, .clipboard, .intelligence, .focusSession, .spacer, .continuity, .battery, .multiAudio, .caffeine, .keepActive, .pin]
     var notchBarSpacerWidth: CGFloat = NotchBarSpacerPolicy.automaticWidth
     var circleToSearchEnabled: Bool = true
     var circleToSearchShortcut: KeyboardShortcut = KeyboardShortcut(key: "C", modifiers: [.control, .shift])
@@ -2016,6 +2031,12 @@ struct Settings: Codable, Equatable {
     var sleepInClamshell: Bool = true
     var persistentCaffeinateAfterClamshell: Bool = false
     var caffeinateTimeoutMinutes: Double = 0
+    var caffeinateAutoOffMode: AutoOffMode = .off
+    var caffeinateAutoOffTime: Date = Settings.defaultAutoOffTime
+    var keepActiveEnabled: Bool = true
+    var keepActiveAutoOffMode: AutoOffMode = .off
+    var keepActiveTimeoutMinutes: Double = 60
+    var keepActiveAutoOffTime: Date = Settings.defaultAutoOffTime
     var caffeinateTurnOffScreenUsingLidAngle: Bool = false
     var caffeinateLidAngleTrigger: Double = 15.0
     var caffeinateAutoDuringTasks: Bool = false
@@ -2786,7 +2807,7 @@ final class SettingsModel: ObservableObject {
     }
 
     private let defaults = UserDefaults.standard
-    private let settingsAccessQueue = DispatchQueue(label: "com.cshariq.sapphire.settings.sync.queue")
+    private let settingsAccessQueue = DispatchQueue(label: "com.idansh.sapphire.settings.sync.queue")
     private let settingsAccessQueueKey = DispatchSpecificKey<UInt8>()
     private let persistenceStateLock = NSLock()
     private var isApplyingLoadedSettings = false
@@ -2985,6 +3006,24 @@ final class SettingsModel: ObservableObject {
             loaded.focusBreakEnabled = false
             loaded.focusBreakDuration = 0
             defaults.set(true, forKey: "focusDefaultsAppliedV1")
+        }
+
+        if defaults.object(forKey: "caffeinateAutoOffModeMigratedV1") == nil {
+            if loaded.caffeinateTimeoutMinutes > 0 {
+                loaded.caffeinateAutoOffMode = .duration
+            }
+            defaults.set(true, forKey: "caffeinateAutoOffModeMigratedV1")
+        }
+
+        if defaults.object(forKey: "keepActiveIconDefaultOnV1") == nil {
+            loaded.keepActiveEnabled = true
+            loaded.notchButtonOrder.removeAll { $0 == .keepActive }
+            if let caffeineIndex = loaded.notchButtonOrder.firstIndex(of: .caffeine) {
+                loaded.notchButtonOrder.insert(.keepActive, at: loaded.notchButtonOrder.index(after: caffeineIndex))
+            } else {
+                loaded.notchButtonOrder.append(.keepActive)
+            }
+            defaults.set(true, forKey: "keepActiveIconDefaultOnV1")
         }
 
         if defaults.object(forKey: "hingeAnimationDuoTuningV2") == nil {
@@ -3711,12 +3750,12 @@ enum GeneralSettingType: String, CaseIterable, Identifiable, Equatable {
 }
 
 enum NotchButtonType: String, Codable, Identifiable, Equatable {
-    case settings, fileShelf, notes, clipboard, intelligence, intelligenceLive, focusSession, caffeine, spacer, multiAudio, continuity, battery, pin
+    case settings, fileShelf, notes, clipboard, intelligence, intelligenceLive, focusSession, caffeine, keepActive, spacer, multiAudio, continuity, battery, pin
     var id: String { self.rawValue }
 
     static let allCases: [NotchButtonType] = [
         .settings, .fileShelf, .notes, .clipboard, .intelligence,
-        .focusSession, .caffeine, .spacer, .multiAudio, .continuity, .battery, .pin,
+        .focusSession, .caffeine, .keepActive, .spacer, .multiAudio, .continuity, .battery, .pin,
     ]
 
     var displayName: String {
@@ -3724,7 +3763,7 @@ enum NotchButtonType: String, Codable, Identifiable, Equatable {
         case .settings: String(localized: "Settings"); case .fileShelf: String(localized: "File Shelf"); case .notes: String(localized: "Notes"); case .clipboard: String(localized: "Clipboard")
         case .intelligence: String(localized: "Blip"); case .intelligenceLive: String(localized: "Gemini");
         case .focusSession: String(localized: "Focus");
-        case .caffeine: String(localized: "Caffeinate"); case .spacer: String(localized: "Spacer");
+        case .caffeine: String(localized: "Caffeinate"); case .keepActive: String(localized: "Keep Active"); case .spacer: String(localized: "Spacer");
         case .multiAudio: String(localized: "Multi-Audio (Beta)"); case .continuity: String(localized: "Phone"); case .battery: String(localized: "Battery"); case .pin: String(localized: "Pin")
         }
     }
@@ -3734,7 +3773,7 @@ enum NotchButtonType: String, Codable, Identifiable, Equatable {
         case .settings: "gearshape"; case .fileShelf: "tray.full"; case .notes: "note.text"; case .clipboard: "list.clipboard"
         case .intelligence: "sparkle"; case .intelligenceLive: "waveform";
         case .focusSession: "moon.fill";
-        case .caffeine: "cup.and.saucer"; case .spacer: "space";
+        case .caffeine: "cup.and.saucer"; case .keepActive: "person.wave.2"; case .spacer: "space";
         case .multiAudio: "hifispeaker.and.homepod.mini.fill"; case .continuity: "iphone"; case .battery: "battery.100"; case .pin: "pin"
         }
     }
@@ -3915,7 +3954,7 @@ extension LaunchpadPageItem: Transferable {
 }
 
 extension UTType {
-    static let launchpadItem = UTType(exportedAs: "com.cshariq.sapphire.launchpaditem")
+    static let launchpadItem = UTType(exportedAs: "com.idansh.sapphire.launchpaditem")
 }
 
 enum SettingsSection: String, CaseIterable, Identifiable {

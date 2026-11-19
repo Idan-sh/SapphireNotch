@@ -20,8 +20,21 @@ enum FirebaseBootstrap {
     private(set) static var isFirestoreAvailable = false
     private static var isolatedFirestoreAppName: String?
 
+    private static var hasValidFirebaseOptions: Bool {
+        guard let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
+              let options = NSDictionary(contentsOfFile: path),
+              let apiKey = options["API_KEY"] as? String else {
+            return false
+        }
+        return !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     static func configureIfNeeded() {
         guard !isConfigured else { return }
+        guard hasValidFirebaseOptions else {
+            firebaseBootstrapLog.info("Skipping Firebase — GoogleService-Info.plist has no API_KEY (stub build).")
+            return
+        }
         #if DEBUG
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         #else

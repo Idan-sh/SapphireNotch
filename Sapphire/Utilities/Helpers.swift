@@ -304,6 +304,8 @@ struct InteractiveProgressBar: View {
     var rate: Double = 0
     @State private var isDragging = false
     @State private var dragValue: Double = 0.0
+    @State private var isHoveringScrub = false
+    @State private var hoverProgress: Double?
 
     var body: some View {
         GeometryReader { geometry in
@@ -319,15 +321,34 @@ struct InteractiveProgressBar: View {
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { gestureValue in
                 if !isDragging { isDragging = true; dragValue = value }
-                let newProgress = min(max(0, gestureValue.location.x / geometry.size.width), 1)
+                let newProgress = ProgressScrubMath.progress(fromX: gestureValue.location.x, width: geometry.size.width)
                 self.dragValue = newProgress
                 onDragChanged?(newProgress)
             }.onEnded { gestureValue in
-                let finalProgress = min(max(0, gestureValue.location.x / geometry.size.width), 1)
+                let finalProgress = ProgressScrubMath.progress(fromX: gestureValue.location.x, width: geometry.size.width)
                 onSeek(finalProgress)
                 value = finalProgress
                 isDragging = false
             })
+            .overlay {
+                ScrubHoverTracker { inside, x in
+                    isHoveringScrub = inside
+                    hoverProgress = inside ? ProgressScrubMath.progress(fromX: x, width: geometry.size.width) : nil
+                }
+                .allowsHitTesting(false)
+            }
+            .overlay {
+                if isHoveringScrub || isDragging, let shown = isDragging ? dragValue : hoverProgress {
+                    ProgressScrubThumb(
+                        diameter: ProgressScrubMath.thumbDiameter(trackHeight: min(geometry.size.height, 8)),
+                        color: ProgressScrubMath.color(at: shown, in: gradient)
+                    )
+                    .position(
+                        x: geometry.size.width * CGFloat(shown),
+                        y: geometry.size.height / 2
+                    )
+                }
+            }
         }
     }
 }

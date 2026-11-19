@@ -109,7 +109,7 @@ enum ContinuityBluetoothAddress {
 }
 
 enum ContinuityLog {
-    private static let logger = Logger(subsystem: "com.cshariq.sapphire", category: "EarbudControls")
+    private static let logger = Logger(subsystem: "com.idansh.sapphire", category: "EarbudControls")
     static func f(_ message: String) { logger.debug("\(message, privacy: .private)") }
     static func fErr(_ message: String) { logger.error("\(message, privacy: .private)") }
 }

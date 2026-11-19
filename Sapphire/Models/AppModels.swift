@@ -64,6 +64,8 @@ enum NotchWidgetMode: Hashable {
     case appActivityDetail
     case devDashboard
     case devActivityDetail
+    case keepActiveDetail
+    case caffeinateDetail
     case agentS
     case blipHub
     case circleToSearch
@@ -156,6 +158,10 @@ enum NotchWidgetMode: Hashable {
             hasher.combine(43)
         case .devActivityDetail:
             hasher.combine(44)
+        case .keepActiveDetail:
+            hasher.combine(45)
+        case .caffeinateDetail:
+            hasher.combine(46)
         case .multiAudioAppEQ:
             hasher.combine(21)
         case .multiAudioApp8D(let bundleID, let appName):

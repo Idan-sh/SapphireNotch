@@ -627,12 +627,12 @@ final class FileProgressTracker: ObservableObject {
         ioQueue.async { [weak self] in
             let target = Self.growingFile(for: url)
             let bytes = (try? FileManager.default.attributesOfItem(atPath: target.path)[.size] as? NSNumber)?.int64Value ?? 0
-            let total = probeTotal ? Self.partialTotal(for: url, app: app) : nil
+            let probe = probeTotal ? Self.partialProbe(for: url, app: app) : PartialProbe()
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.samplesInFlight.remove(id)
-                    self.applySample(id: id, bytes: bytes, total: total)
+                    self.applySample(id: id, bytes: bytes, total: probe.totalBytes, fileName: probe.fileName)
                     if self.resampleRequested.remove(id) != nil {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                             MainActor.assumeIsolated { self?.samplePartial(id: id) }
@@ -643,7 +643,7 @@ final class FileProgressTracker: ObservableObject {
         }
     }
 
-    private func applySample(id: String, bytes: Int64, total: Int64?) {
+    private func applySample(id: String, bytes: Int64, total: Int64?, fileName: String? = nil) {
         guard var state = partial[id], var transfer = store[id] else { return }
         let now = Date()
         let dt = now.timeIntervalSince(state.lastSample)
@@ -654,6 +654,9 @@ final class FileProgressTracker: ObservableObject {
             state.lastSample = now
         }
         transfer.completedBytes = bytes
+        if let fileName, !fileName.isEmpty, fileName != transfer.fileName {
+            transfer.fileName = fileName
+        }
         if transfer.totalBytes == nil, let total { transfer.totalBytes = total }
         if let total = transfer.totalBytes, let rate = transfer.throughput, rate > 0 {
             transfer.timeRemaining = Double(max(0, total - bytes)) / rate
@@ -738,16 +741,26 @@ final class FileProgressTracker: ObservableObject {
         return inner
     }
 
-    nonisolated private static func partialTotal(for url: URL, app: FileProgressApp) -> Int64? {
+    private struct PartialProbe {
+        var totalBytes: Int64?
+        var fileName: String?
+    }
+
+    nonisolated private static func partialProbe(for url: URL, app: FileProgressApp) -> PartialProbe {
         if app == .safari,
            let data = try? Data(contentsOf: url.appendingPathComponent("Info.plist")),
            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
             let entry = (plist["DownloadEntry"] as? [String: Any]) ?? plist
             if let total = (entry["DownloadEntryProgressTotalToLoad"] ?? entry["DownloadEntryTotalBytes"]) as? NSNumber,
-               total.int64Value > 0 { return total.int64Value }
+               total.int64Value > 0 {
+                return PartialProbe(totalBytes: total.int64Value)
+            }
         }
-        if app.isChromium { return ChromiumHistory.totalBytes(for: url, app: app) }
-        return nil
+        if app.isChromium, let snapshot = ChromiumHistory.snapshot(for: url, app: app), !snapshot.isComplete {
+            let name = DownloadFileName.displayName(forPartialURL: url, targetPath: snapshot.targetPath)
+            return PartialProbe(totalBytes: snapshot.totalBytes > 0 ? snapshot.totalBytes : nil, fileName: name)
+        }
+        return PartialProbe()
     }
 }
 
@@ -756,7 +769,7 @@ private extension URL {
 }
 
 private enum ChromiumHistory {
-    static func totalBytes(for partialURL: URL, app: FileProgressApp) -> Int64? {
+    static func snapshot(for partialURL: URL, app: FileProgressApp) -> ChromiumDownloadSnapshot? {
         let roots: [String]
         switch app {
         case .chrome: roots = ["Google/Chrome"]
@@ -776,32 +789,12 @@ private enum ChromiumHistory {
             for profile in profiles {
                 let db = profile.appendingPathComponent("History")
                 guard fm.fileExists(atPath: db.path) else { continue }
-                if let total = query(db, partialURL: partialURL) { return total }
+                if let snapshot = ChromiumHistoryDatabase.snapshot(inDatabaseAt: db.path, partialURL: partialURL),
+                   !snapshot.isComplete {
+                    return snapshot
+                }
             }
         }
         return nil
-    }
-
-    private static func query(_ db: URL, partialURL: URL) -> Int64? {
-        var handle: OpaquePointer?
-        var components = URLComponents()
-        components.scheme = "file"
-        components.path = db.path
-        components.queryItems = [URLQueryItem(name: "immutable", value: "1")]
-        guard let uri = components.string,
-              sqlite3_open_v2(uri, &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK else {
-            sqlite3_close(handle); return nil
-        }
-        defer { sqlite3_close(handle) }
-        let sql = "SELECT total_bytes FROM downloads WHERE current_path = ? OR target_path = ? ORDER BY start_time DESC LIMIT 1"
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else { return nil }
-        defer { sqlite3_finalize(statement) }
-        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
-        sqlite3_bind_text(statement, 1, partialURL.path, -1, transient)
-        sqlite3_bind_text(statement, 2, partialURL.deletingPathExtension().path, -1, transient)
-        guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
-        let total = sqlite3_column_int64(statement, 0)
-        return total > 0 ? total : nil
     }
 }

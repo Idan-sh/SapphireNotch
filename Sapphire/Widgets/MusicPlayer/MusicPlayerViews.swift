@@ -9,6 +9,27 @@ import AppKit
 import Combine
 import QuartzCore
 
+enum MusicPlayerTransportLayout {
+    static let lyricSlotHeight: CGFloat = 35
+    private static let controlBottomInset: CGFloat = 4
+    private static let controlTopInsetWithoutAccessories: CGFloat = 8
+
+    static func controlTopPadding(hasAccessoryButtons: Bool, hasDisplayableLyrics: Bool) -> CGFloat {
+        _ = hasDisplayableLyrics
+        return hasAccessoryButtons ? 0 : controlTopInsetWithoutAccessories
+    }
+
+    static func controlBottomPadding(hasDisplayableLyrics: Bool) -> CGFloat {
+        _ = hasDisplayableLyrics
+        return controlBottomInset
+    }
+
+    static func reservedLyricSlotHeight(hasDisplayableLyrics: Bool) -> CGFloat {
+        _ = hasDisplayableLyrics
+        return lyricSlotHeight
+    }
+}
+
 // MARK: - Consolidated from MusicPlayerView.swift
 
 struct PlayerProgressView: View {
@@ -409,9 +430,11 @@ struct MusicPlayerView: View {
                 Button(action: { handleButtonTap(for: .musicQueueAndPlaylists) }) {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
-                            Text(musicManager.title ?? String(localized: "Title"))
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                                .lineLimit(1)
+                            TrackMetadataTransition {
+                                Text(musicManager.title ?? String(localized: "Title"))
+                                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                    .lineLimit(1)
+                            }
                         }
 
                         if let artist = spotifyArtist {
@@ -620,8 +643,13 @@ struct MusicPlayerView: View {
                         MusicPlayerActionButton(type: primaryButtons.dropFirst().first, size: .primary)
                     }
                     .buttonStyle(PlainButtonStyle()).font(.system(size: 22)).foregroundColor(.primary)
-                    .padding(.top, (!reservesLyricSlot && accessoryButtons.isEmpty) ? 8 : 0)
-                    .padding(.bottom, !reservesLyricSlot ? 4 : 0)
+                    .padding(.top, MusicPlayerTransportLayout.controlTopPadding(
+                        hasAccessoryButtons: !accessoryButtons.isEmpty,
+                        hasDisplayableLyrics: reservesLyricSlot
+                    ))
+                    .padding(.bottom, MusicPlayerTransportLayout.controlBottomPadding(
+                        hasDisplayableLyrics: reservesLyricSlot
+                    ))
 
                     if !accessoryButtons.isEmpty {
                         HStack(spacing: 25) { ForEach(accessoryButtons) { buttonType in MusicPlayerActionButton(type: buttonType, size: .accessory) } }
@@ -1392,6 +1420,13 @@ struct WaveformView: View {
             case .skippedBackward: return "backward.end.fill"
             }
         }
+
+        var shouldClearOnHoverExit: Bool {
+            switch self {
+            case .paused, .played: return true
+            case .skippedForward, .skippedBackward: return false
+            }
+        }
     }
 
     private var barCount: Int {
@@ -1433,6 +1468,9 @@ struct WaveformView: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isHovering)
         .animation(.default, value: musicManager.transientIcon)
         .onHover { hovering in
+            if !hovering, musicManager.transientIcon?.shouldClearOnHoverExit == true {
+                musicManager.transientIcon = nil
+            }
             self.isHovering = hovering
         }
         .onAppear(perform: setupInitialState)

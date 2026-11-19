@@ -10519,7 +10519,7 @@ struct AboutSettingsView: View {
                             }
                             .buttonStyle(PlainButtonStyle())
 
-                            Link(destination: URL(string: "https://github.com/cshariq/Sapphire")!) {
+                            Link(destination: ReleaseSource.repositoryURL) {
                                 Image("github_logo")
                                     .resizable()
                                     .renderingMode(.template)
@@ -11174,6 +11174,7 @@ fileprivate struct NotchButtonRowView: View {
             )
         case .focusSession: return $settings.settings.focusSessionIconEnabled
         case .caffeine: return $settings.settings.caffeinateEnabled
+        case .keepActive: return $settings.settings.keepActiveEnabled
         case .battery: return $settings.settings.batteryEstimatorEnabled
         case .continuity: return $settings.settings.continuityShowPhoneBattery
         case .multiAudio: return $settings.settings.showMultiAudioIcon

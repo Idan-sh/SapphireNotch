@@ -231,6 +231,7 @@ private struct NotchChromeButton: View {
 
     @ObservedSettings private var settings: SettingsObserver
     @ObservedObject private var caffeineManager = CaffeineManager.shared
+    @ObservedObject private var keepActiveManager = KeepActiveManager.shared
 
     var body: some View {
         switch type {
@@ -271,9 +272,17 @@ private struct NotchChromeButton: View {
             }
         case .caffeine:
             if settings.settings.caffeinateEnabled {
-                SubtleIconButton(systemName: caffeineManager.isActive ? "cup.and.heat.waves.fill" : "cup.and.heat.waves", action: { caffeineManager.toggle() }, horizontalPadding: 6)
+                SubtleIconButton(systemName: caffeineManager.isActive ? "cup.and.heat.waves.fill" : "cup.and.heat.waves", action: {
+                    context.navigationStack.wrappedValue.append(.caffeinateDetail)
+                }, horizontalPadding: 6)
                     .offset(y: -2)
                     .contextMenu { NotchCaffeinateMenu(caffeineManager: caffeineManager) }
+            }
+        case .keepActive:
+            if settings.settings.keepActiveEnabled {
+                SubtleIconButton(systemName: keepActiveManager.isActive ? "person.wave.2.fill" : "person.wave.2", action: {
+                    context.navigationStack.wrappedValue.append(.keepActiveDetail)
+                }, horizontalPadding: 6)
             }
         case .battery:
             if settings.settings.batteryEstimatorEnabled {

@@ -309,9 +309,10 @@ class UpdateChecker: NSObject, ObservableObject, @preconcurrency URLSessionDownl
     private var activationObserver: NSObjectProtocol?
     private var initialCheckWorkItem: DispatchWorkItem?
     private var networkMonitor: NWPathMonitor?
-    private let networkMonitorQueue = DispatchQueue(label: "com.cshariq.sapphire.update-network", qos: .utility)
+    private let networkMonitorQueue = DispatchQueue(label: "com.idansh.sapphire.update-network", qos: .utility)
     private var periodicCheckInterval: TimeInterval = 5 * 60 * 60
     private let persistedAvailableUpdateKey = "SapphirePersistedAvailableUpdate"
+    private let releaseSourceMigrationKey = "SapphireReleaseSource.IdanSh.SapphireNotch.v1"
     private let releasesCacheKey = "SapphireReleasesCache"
     private let releasesCacheETagKey = "SapphireReleasesCacheETag"
     private let releasesCacheDateKey = "SapphireReleasesCacheDate"
@@ -334,6 +335,10 @@ class UpdateChecker: NSObject, ObservableObject, @preconcurrency URLSessionDownl
         lastSuccessfulCheckAt = UserDefaults.standard.object(forKey: lastSuccessfulCheckKey) as? Date
         nextScheduledCheckAt = UserDefaults.standard.object(forKey: nextScheduledCheckKey) as? Date
         consecutiveFailures = UserDefaults.standard.integer(forKey: failureCountKey)
+        if !UserDefaults.standard.bool(forKey: releaseSourceMigrationKey) {
+            clearPersistedAvailableUpdate()
+            UserDefaults.standard.set(true, forKey: releaseSourceMigrationKey)
+        }
         restorePersistedAvailableUpdateIfNeeded()
     }
 
@@ -536,9 +541,7 @@ class UpdateChecker: NSObject, ObservableObject, @preconcurrency URLSessionDownl
     }
 
     private func fetchReleases(useConditionalRequest: Bool = true) async throws -> FetchedGitHubReleases {
-        guard let url = URL(string: "https://api.github.com/repos/cshariq/Sapphire/releases?per_page=50") else {
-            throw UpdateMetadataError.invalidResponse
-        }
+        let url = ReleaseSource.releasesAPIURL
         var request = URLRequest(url: url)
         request.timeoutInterval = 25
         request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -812,7 +815,7 @@ class UpdateChecker: NSObject, ObservableObject, @preconcurrency URLSessionDownl
         }
         releaseNotesVersion = targetVersion
         releaseNotes = nil
-        releaseNotesURL = URL(string: "https://github.com/cshariq/Sapphire/releases")
+        releaseNotesURL = ReleaseSource.releasesPageURL
     }
 
     private static func normalizedNotes(_ body: String?) -> String? {

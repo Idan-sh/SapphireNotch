@@ -55,6 +55,8 @@ class MusicManager {
     var uri: String?
     var trackID: String?
     var transientIcon: WaveformView.TransientIcon? = nil
+    var trackTransitionEvent = TrackTransitionEvent()
+    @ObservationIgnored private var pendingTrackTransitionDirection: TrackTransitionDirection?
 
     var isPlaying: Bool = false {
         didSet(wasPlaying) {
@@ -274,7 +276,7 @@ class MusicManager {
     var currentSourceKey: String?
     @ObservationIgnored private var sourcePinnedByUser = false
     private let spotifyLiveSourceKey = "com.spotify.client:spotify-live"
-    private let phoneMediaSourceKey = "com.shariq.sapphire.phone-media"
+    private let phoneMediaSourceKey = "com.idansh.sapphire.phone-media"
     @ObservationIgnored private var phoneMediaSource: TrackInfo?
     private(set) var phoneMediaDeviceName: String?
     private(set) var phoneMediaAppName: String?
@@ -839,6 +841,7 @@ class MusicManager {
     }
 
     func nextTrack() async {
+        pendingTrackTransitionDirection = .forward
         beginPlayStateHold(preferPlaying: true, duration: 1.2)
         if isPhoneMediaSourceSelected {
             ContinuityManager.shared.sendMediaCommand(.next)
@@ -852,6 +855,7 @@ class MusicManager {
     }
 
     func previousTrack() async {
+        pendingTrackTransitionDirection = .backward
         beginPlayStateHold(preferPlaying: true, duration: 1.2)
         if isPhoneMediaSourceSelected {
             ContinuityManager.shared.sendMediaCommand(.previous)
@@ -2141,6 +2145,16 @@ class MusicManager {
         if self.album != resolvedAlbum { self.album = resolvedAlbum }
 
         if hasTrackChanged {
+            let direction = TrackTransitionResolver.resolve(
+                pending: pendingTrackTransitionDirection,
+                incomingURI: trackIdentity,
+                expectedNextURI: nil
+            )
+            pendingTrackTransitionDirection = nil
+            trackTransitionEvent = TrackTransitionEvent(
+                token: [trackIdentity, UUID().uuidString].compactMap { $0 }.joined(separator: "|"),
+                direction: direction
+            )
             self.lastTrackIdentity = trackIdentity
             let fingerprint = mediaFingerprint(for: payload)
             self.lastMediaFingerprint = fingerprint.isEmpty ? nil : fingerprint

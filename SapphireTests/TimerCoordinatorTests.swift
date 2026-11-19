@@ -7,6 +7,7 @@
 import XCTest
 @testable import Sapphire
 
+#if !PUBLIC_BUILD
 final class TimerCoordinatorTests: XCTestCase {
     func testTickFollowsTheShortestRegisteredInterval() {
         XCTAssertEqual(TimerCoordinator.tickInterval(for: [5, 30, 86_400]), 5)
@@ -25,3 +26,4 @@ final class TimerCoordinatorTests: XCTestCase {
         XCTAssertEqual(TimerCoordinator.tickInterval(for: [0, -3, .infinity]), 1)
     }
 }
+#endif

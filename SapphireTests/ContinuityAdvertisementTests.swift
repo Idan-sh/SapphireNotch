@@ -9,6 +9,7 @@ import CryptoKit
 import Testing
 @testable import Sapphire
 
+#if !PUBLIC_BUILD
 @Suite("Continuity BLE advertisement")
 struct ContinuityAdvertisementTests {
     private let peripheral = UUID()
@@ -53,3 +54,4 @@ struct ContinuityAdvertisementTests {
         #expect(linked.isPairing == false)
     }
 }
+#endif

@@ -485,7 +485,7 @@ class LiveActivityManager {
     private func installDebugActivityHook() {
         guard debugActivityObserver == nil else { return }
         debugActivityObserver = DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("com.cshariq.sapphire.debug.activity"),
+            forName: Notification.Name("com.idansh.sapphire.debug.activity"),
             object: nil,
             queue: .main
         ) { [weak self] notification in

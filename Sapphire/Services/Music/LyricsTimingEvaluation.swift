@@ -122,7 +122,7 @@ final class LyricsEvaluationHarness {
     func install() {
         guard observer == nil else { return }
         observer = DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("com.cshariq.sapphire.debug.lyrics"),
+            forName: Notification.Name("com.idansh.sapphire.debug.lyrics"),
             object: nil,
             queue: .main
         ) { notification in

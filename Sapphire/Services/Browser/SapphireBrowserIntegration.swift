@@ -15,11 +15,11 @@ final class SapphireBrowserIntegration {
     static let shared = SapphireBrowserIntegration()
 
     enum BridgeNotification {
-        static let downloadedFile = "com.cshariq.sapphire.browserDownloadedFile"
-        static let link = "com.cshariq.sapphire.browserLink"
-        static let nowPlaying = "com.cshariq.sapphire.browserNowPlaying"
-        static let nowPlayingStopped = "com.cshariq.sapphire.browserNowPlayingStopped"
-        static let openURL = "com.cshariq.sapphire.browserOpenURL"
+        static let downloadedFile = "com.idansh.sapphire.browserDownloadedFile"
+        static let link = "com.idansh.sapphire.browserLink"
+        static let nowPlaying = "com.idansh.sapphire.browserNowPlaying"
+        static let nowPlayingStopped = "com.idansh.sapphire.browserNowPlayingStopped"
+        static let openURL = "com.idansh.sapphire.browserOpenURL"
     }
 
     static let linkNotificationCategory = "SAPPHIRE_BROWSER_LINK"

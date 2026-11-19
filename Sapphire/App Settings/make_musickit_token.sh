@@ -11,7 +11,7 @@
 #   ./make_musickit_token.sh <MediaID> <KeyID> <AuthKey_<KeyID>.p8> [days] [WeatherAPIKey.swift]
 #
 #   <MediaID>  Apple keys the MusicKit Media ID (not the plain app/team ID) as the
-#              JWT issuer, e.g. KVQFWJ7C7S.media.com.cshariq.sapphire
+#              JWT issuer, e.g. SBB79QTFTV.media.com.idansh.sapphire
 #   <KeyID>    the Apple Music API key ID, e.g. 85UU4CB24H
 #   <p8>       the private key downloaded from the developer portal
 #   [days]     token lifetime in days (default 180)

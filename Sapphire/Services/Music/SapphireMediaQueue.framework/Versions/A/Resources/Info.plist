@@ -5,7 +5,7 @@
 	<key>CFBundleExecutable</key>
 	<string>SapphireMediaQueue</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.cshariq.sapphire.MediaQueue</string>
+	<string>com.idansh.sapphire.MediaQueue</string>
 	<key>CFBundleName</key>
 	<string>SapphireMediaQueue</string>
 	<key>CFBundlePackageType</key>

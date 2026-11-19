@@ -6,7 +6,7 @@ import OSLog
 /// Preserves download quarantine when the public archive extractor places its output.
 enum QuarantineAttribute {
     private static let name = "com.apple.quarantine"
-    private static let logger = Logger(subsystem: "com.cshariq.sapphire", category: "ArchiveQuarantine")
+    private static let logger = Logger(subsystem: "com.idansh.sapphire", category: "ArchiveQuarantine")
 
     static func copy(from sources: [URL], to destination: URL, recursively: Bool) {
         guard let value = sources.lazy.compactMap({ read(from: $0) }).first else { return }

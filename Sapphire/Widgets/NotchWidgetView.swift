@@ -254,6 +254,10 @@ struct NotchWidgetView: View {
             DevDashboardView(initialTab: .activity)
         case .devActivityDetail:
             DevDashboardView(initialTab: .activity)
+        case .keepActiveDetail:
+            KeepActiveDetailView()
+        case .caffeinateDetail:
+            CaffeinateDetailView()
         }
     }
 

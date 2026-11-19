@@ -17,6 +17,8 @@ private struct CaffeinateBehaviorSettings: Equatable {
     let turnOffScreenUsingLidAngle: Bool
     let lidAngleTrigger: Double
     let timeoutMinutes: Double
+    let autoOffMode: AutoOffMode
+    let autoOffTime: Date
 
     init(_ settings: Settings) {
         sleepInClamshell = settings.sleepInClamshell
@@ -24,6 +26,8 @@ private struct CaffeinateBehaviorSettings: Equatable {
         turnOffScreenUsingLidAngle = settings.caffeinateTurnOffScreenUsingLidAngle
         lidAngleTrigger = settings.caffeinateLidAngleTrigger
         timeoutMinutes = settings.caffeinateTimeoutMinutes
+        autoOffMode = settings.caffeinateAutoOffMode
+        autoOffTime = settings.caffeinateAutoOffTime
     }
 }
 
@@ -189,6 +193,7 @@ class CaffeineManager: ObservableObject {
         devTaskReleaseTask = nil
         reasons.removeAll()
         deactivate()
+        resetCaffeinateAutoOff()
     }
 
     func stopIfAutoStartedByBatteryDischarge() {
@@ -230,6 +235,7 @@ class CaffeineManager: ObservableObject {
 
         assertions.releaseAll()
         releaseClamshellGuardIfNeeded()
+        Self.reapManagedCaffeinateProcesses()
         if isObservingClamshell { ClamshellDetector.resetStickyState() }
 
         isActive = false
@@ -325,15 +331,32 @@ class CaffeineManager: ObservableObject {
 
     private func scheduleTimeout() {
         cancelTimeout()
-        let minutes = oneShotTimeoutMinutes ?? settings.current.caffeinateTimeoutMinutes
-        guard reasons.contains(.manual), minutes > 0 else { return }
+        guard reasons.contains(.manual) else { return }
 
-        scheduledTimeoutMinutes = minutes
-        timeoutEndsAt = Date().addingTimeInterval(minutes * 60)
+        let fireDate: Date?
+        if let oneShotTimeoutMinutes {
+            fireDate = oneShotTimeoutMinutes > 0
+                ? Date().addingTimeInterval(oneShotTimeoutMinutes * 60)
+                : nil
+        } else {
+            let current = settings.current
+            fireDate = AutoOffScheduler.nextFireDate(
+                mode: current.caffeinateAutoOffMode,
+                minutes: current.caffeinateTimeoutMinutes,
+                turnOffAt: current.caffeinateAutoOffTime
+            )
+        }
+        guard let fireDate else { return }
+        let seconds = fireDate.timeIntervalSinceNow
+        guard seconds > 0 else { return }
+
+        scheduledTimeoutMinutes = seconds / 60
+        timeoutEndsAt = fireDate
         timeoutTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(minutes * 60 * 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled, let self else { return }
             self.timeoutTask = nil
+            self.resetCaffeinateAutoOff()
             self.removeReason(.manual)
         }
     }
@@ -343,9 +366,16 @@ class CaffeineManager: ObservableObject {
             cancelTimeout()
             return
         }
-        guard oneShotTimeoutMinutes == nil,
-              settings.current.caffeinateTimeoutMinutes != scheduledTimeoutMinutes else { return }
+        guard oneShotTimeoutMinutes == nil else { return }
         scheduleTimeout()
+    }
+
+    private func resetCaffeinateAutoOff() {
+        var updated = settings.settings
+        updated.caffeinateAutoOffMode = .off
+        updated.caffeinateTimeoutMinutes = 60
+        updated.caffeinateAutoOffTime = Date()
+        settings.settings = updated
     }
 
     private func cancelTimeout() {
@@ -353,6 +383,51 @@ class CaffeineManager: ObservableObject {
         timeoutTask = nil
         timeoutEndsAt = nil
         scheduledTimeoutMinutes = 0
+    }
+
+    nonisolated static func isManagedCaffeinateCommand(_ command: String) -> Bool {
+        let parts = command.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let executable = parts.first,
+              executable == "caffeinate" || executable.hasSuffix("/caffeinate") else {
+            return false
+        }
+        let args = Array(parts.dropFirst())
+        return matchesManagedFlags(["-d", "-i", "-m", "-s"], args)
+            || matchesManagedFlags(["-i", "-m", "-s"], args)
+    }
+
+    private nonisolated static func matchesManagedFlags(_ flags: [String], _ args: [String]) -> Bool {
+        if args == flags { return true }
+        guard args.count == flags.count + 2, args[flags.count] == "-w" else { return false }
+        return Array(args.prefix(flags.count)) == flags && Int(args[flags.count + 1]) != nil
+    }
+
+    private static let reaperQueue = DispatchQueue(label: "com.idansh.sapphire.caffeinate-reaper")
+
+    private static func reapManagedCaffeinateProcesses() {
+        reaperQueue.async { killManagedCaffeinateProcesses() }
+    }
+
+    private nonisolated static func killManagedCaffeinateProcesses() {
+        let listing = Process()
+        listing.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        listing.arguments = ["-lf", "caffeinate"]
+        let pipe = Pipe()
+        listing.standardOutput = pipe
+        listing.standardError = FileHandle.nullDevice
+        do { try listing.run() } catch { return }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        listing.waitUntilExit()
+        guard let output = String(data: data, encoding: .utf8) else { return }
+        for line in output.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard let separator = trimmed.firstIndex(of: " ") else { continue }
+            let pidString = trimmed[..<separator]
+            let command = trimmed[trimmed.index(after: separator)...].trimmingCharacters(in: .whitespaces)
+            guard let pid = pid_t(pidString), pid > 1 else { continue }
+            guard isManagedCaffeinateCommand(String(command)) else { continue }
+            kill(pid, SIGKILL)
+        }
     }
 
     // MARK: - Automation (tasks and triggers)

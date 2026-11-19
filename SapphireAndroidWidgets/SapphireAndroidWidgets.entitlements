@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.cshariq.sapphire</string>
+		<string>group.com.idansh.sapphire</string>
 	</array>
 </dict>
 </plist>

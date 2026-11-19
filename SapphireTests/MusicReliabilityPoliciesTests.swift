@@ -267,7 +267,10 @@ struct LyricsRetryPolicyTests {
     private let start = Date(timeIntervalSince1970: 0)
 
     @Test func failuresBackOffExponentially() {
-        var policy = LyricsRetryPolicy(baseDelay: 10, maxDelay: 35, capacity: 8)
+        var policy = LyricsRetryPolicy()
+        policy.baseDelay = 10
+        policy.maxDelay = 35
+        policy.capacity = 8
         #expect(policy.isDue("a", now: start))
         #expect(policy.recordFailure("a", now: start) == start.addingTimeInterval(10))
         #expect(!policy.isDue("a", now: start.addingTimeInterval(9)))
@@ -278,7 +281,10 @@ struct LyricsRetryPolicyTests {
     }
 
     @Test func successClearsAndWakeMakesDue() {
-        var policy = LyricsRetryPolicy(baseDelay: 10, maxDelay: 100, capacity: 8)
+        var policy = LyricsRetryPolicy()
+        policy.baseDelay = 10
+        policy.maxDelay = 100
+        policy.capacity = 8
         policy.recordFailure("a", now: start)
         policy.recordFailure("b", now: start)
         policy.recordSuccess("a")
@@ -289,7 +295,10 @@ struct LyricsRetryPolicyTests {
     }
 
     @Test func isBounded() {
-        var policy = LyricsRetryPolicy(baseDelay: 10, maxDelay: 100, capacity: 2)
+        var policy = LyricsRetryPolicy()
+        policy.baseDelay = 10
+        policy.maxDelay = 100
+        policy.capacity = 2
         policy.recordFailure("a", now: start)
         policy.recordFailure("b", now: start)
         policy.recordFailure("c", now: start)

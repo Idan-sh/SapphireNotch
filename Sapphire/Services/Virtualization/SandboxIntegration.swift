@@ -9,7 +9,7 @@ import Foundation
 
 private enum SapphireVMLifecycleContract {
     static let schemaVersion = 1
-    static let appGroupIdentifier = "group.com.cshariq.sapphire"
+    static let appGroupIdentifier = "group.com.idansh.sapphire"
     static let writerBundleIdentifier = "com.cshariq.sandbox"
     static let wakeNotification = Notification.Name(
         "com.cshariq.sandbox.lifecycleSnapshotDidChange"

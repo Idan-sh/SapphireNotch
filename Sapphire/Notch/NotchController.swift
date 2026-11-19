@@ -1473,7 +1473,7 @@ struct NotchController: View {
             return Empty().eraseToAnyPublisher()
         }
         return DistributedNotificationCenter.default()
-            .publisher(for: Notification.Name("com.cshariq.sapphire.debug.notch"))
+            .publisher(for: Notification.Name("com.idansh.sapphire.debug.notch"))
             .receive(on: RunLoop.main)
             .eraseToAnyPublisher()
     }()
@@ -3176,7 +3176,8 @@ struct NotchController: View {
                 .multiAudioDeviceAdjust, .multiAudioAppEQ, .multiAudioApp8D, .multiAudioAppSurround, .multiAudioEQ, .earbudControls, .dragActivated,
                 .agentS, .blipHub, .circleToSearch, .updateAvailable, .focusSessionDetailView, .batteryDetailView,
                 .storageDetailView, .continuityDetail, .continuityActivityDetail,
-                .fileProgressDetail, .appActivityDetail, .devDashboard, .devActivityDetail:
+                .fileProgressDetail, .appActivityDetail, .devDashboard, .devActivityDetail,
+                .keepActiveDetail, .caffeinateDetail:
             return nil
         }
     }

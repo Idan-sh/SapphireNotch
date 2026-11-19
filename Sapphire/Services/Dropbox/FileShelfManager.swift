@@ -35,9 +35,9 @@ class FileShelfManager: ObservableObject {
         let fileManager = FileManager.default
         let appSupportURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        storageURL = appSupportURL.appendingPathComponent("com.shariq.Sapphire.FileShelf", isDirectory: true)
+        storageURL = appSupportURL.appendingPathComponent("com.idansh.Sapphire.FileShelf", isDirectory: true)
         legacyTemporaryRoot = fileManager.temporaryDirectory
-            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "com.shariq.Sapphire")
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "com.idansh.Sapphire")
             .appendingPathComponent("TemporaryDrop", isDirectory: true)
 
         try? fileManager.createDirectory(at: storageURL, withIntermediateDirectories: true, attributes: nil)
@@ -440,7 +440,7 @@ struct ShelfItem: Identifiable, Codable, Equatable, Hashable {
         dateAdded = try container.decode(Date.self, forKey: .dateAdded)
         bookmark = try container.decodeIfPresent(Data.self, forKey: .bookmark)
         isOwnedCopy = try container.decodeIfPresent(Bool.self, forKey: .isOwnedCopy)
-            ?? (storedAt.path.contains("/TemporaryDrop/") || storedAt.path.contains("/com.shariq.Sapphire.FileShelf/"))
+            ?? (storedAt.path.contains("/TemporaryDrop/") || storedAt.path.contains("/com.idansh.Sapphire.FileShelf/"))
     }
 }
 

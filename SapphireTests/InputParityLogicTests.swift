@@ -9,6 +9,7 @@ import IOKit.hidsystem
 import XCTest
 @testable import Sapphire
 
+#if !PUBLIC_BUILD
 final class QuitProtectionLogicTests: XCTestCase {
     private let q = UInt16(kVK_ANSI_Q)
     private let ms: UInt64 = 1_000_000
@@ -79,7 +80,9 @@ final class QuitProtectionLogicTests: XCTestCase {
         XCTAssertEqual(machine.keyUp(keyCode: q), .pass)
     }
 }
+#endif
 
+#if !PUBLIC_BUILD
 final class ScrollTransformTests: XCTestCase {
     private let ms: UInt64 = 1_000_000
 
@@ -186,6 +189,9 @@ final class ScrollTransformTests: XCTestCase {
     }
 }
 
+#endif
+
+#if !PUBLIC_BUILD
 final class FilterLogicTests: XCTestCase {
     private let ms: UInt64 = 1_000_000
 
@@ -248,7 +254,9 @@ final class FilterLogicTests: XCTestCase {
         XCTAssertEqual(rest.restDeadline(delay: 100 * ms), 3_600 * ms)
     }
 }
+#endif
 
+#if !PUBLIC_BUILD
 final class SuperKeyAndMappingTests: XCTestCase {
     private let ms: UInt64 = 1_000_000
     private let rightCommand = SESuperKeyKey.rightCommand.trigger
@@ -306,7 +314,9 @@ final class SuperKeyAndMappingTests: XCTestCase {
         XCTAssertEqual(CapsLockKeyMapping.removingRemap(from: CapsLockKeyMapping.applyingRemap(to: []), originalDestination: nil), [])
     }
 }
+#endif
 
+#if !PUBLIC_BUILD
 final class MouseButtonAndKeymapTests: XCTestCase {
     func testNoneLeavesTheClickAlone() {
         XCTAssertNil(MouseControlManager.resolvedAction(plain: .none, modified: .none, modifierHeld: false))
@@ -361,3 +371,4 @@ final class MouseButtonAndKeymapTests: XCTestCase {
         XCTAssertNil(FocusFollowsMouseManager.hitTest(dock, point: CGPoint(x: 50, y: 50), frontmostPID: 10))
     }
 }
+#endif

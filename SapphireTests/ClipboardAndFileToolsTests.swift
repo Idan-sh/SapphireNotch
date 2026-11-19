@@ -28,6 +28,7 @@ struct ClipboardAndFileToolsTests {
 
     // MARK: - URL cleaning
 
+#if !PUBLIC_BUILD
     @Test func stripsNewTrackingParameters() {
         let dirty = "https://example.com/page?id=7&gbraid=a&wbraid=b&yclid=c&ttclid=d&_hsenc=e&mkt_tok=f&srsltid=g&igshid=h&mc_cid=i&mc_eid=j&utm_custom=k"
         #expect(CleanURLManager.cleanedURL(dirty, extraParams: []) == "https://example.com/page?id=7")
@@ -48,6 +49,7 @@ struct ClipboardAndFileToolsTests {
         let cleaned = CleanURLManager.cleanedURL("https://example.com/a?q=a%20b%26c&ref=x", extraParams: ["REF"])
         #expect(cleaned == "https://example.com/a?q=a%20b%26c")
     }
+#endif
 
     // MARK: - Retention budget
 

@@ -14,6 +14,7 @@ final class LifecycleRobustnessTests: XCTestCase {
 
     // MARK: - Window registry demand
 
+#if !PUBLIC_BUILD
     func testWindowRegistryRunsOnlyWithAConsumerAndAccessibility() {
         var demand = SEWindowRegistryDemand()
         XCTAssertFalse(demand.shouldRun(accessibilityGranted: true))
@@ -31,6 +32,7 @@ final class LifecycleRobustnessTests: XCTestCase {
         XCTAssertFalse(demand.release(.windowSwitcher), "releasing an unheld consumer changes nothing")
         XCTAssertFalse(demand.shouldRun(accessibilityGranted: true))
     }
+#endif
 
     // MARK: - System mutation journal
 
@@ -230,6 +232,7 @@ final class LifecycleRobustnessTests: XCTestCase {
 
     // MARK: - Services registration
 
+#if !PUBLIC_BUILD
     func testServicesAreReRegisteredOnlyWhenTheyChange() {
         let services: [[String: Any]] = [["NSMessage": "takePhoto", "NSMenuItem": ["default": "Take Photo"]]]
         let a = ServicesRegistrationFingerprint.make(services: services, bundlePath: "/Applications/Sapphire.app")
@@ -242,4 +245,5 @@ final class LifecycleRobustnessTests: XCTestCase {
         XCTAssertTrue(ServicesRegistrationFingerprint.needsUpdate(stored: nil, current: a))
         XCTAssertTrue(ServicesRegistrationFingerprint.needsUpdate(stored: a, current: nil))
     }
+#endif
 }

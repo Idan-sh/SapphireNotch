@@ -22,6 +22,18 @@ struct BluetoothDeviceState: Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(eventUUID) }
 }
 
+enum BluetoothWidgetPresentation {
+    static func title(for device: BluetoothDeviceState?) -> String {
+        device?.name ?? "Bluetooth"
+    }
+
+    static func subtitle(for device: BluetoothDeviceState?) -> String {
+        guard let device, device.eventType != .disconnected else { return "No device connected" }
+        if let level = device.batteryLevel { return "\(level)% battery" }
+        return "Connected"
+    }
+}
+
 @MainActor
 class BluetoothManager: NSObject, ObservableObject {
     @Published var lastEvent: BluetoothDeviceState?

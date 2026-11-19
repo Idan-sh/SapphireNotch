@@ -34,6 +34,7 @@ final class LockScreenState: ObservableObject {
 final class DynamicFocusWindow: NSPanel, NSWindowDelegate {
     var displayID: CGDirectDisplayID = 0
     var isFocusable: Bool = false
+    let cursorCoordinator = NotchCursorCoordinator()
 
     override var canBecomeKey: Bool { isFocusable }
     override var canBecomeMain: Bool { isFocusable }
@@ -1737,7 +1738,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         window.hasShadow = false
         window.displayID = displayID(for: screen) ?? 0
         window.level = .statusBar
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         window.hidesOnDeactivate = false
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
@@ -1766,6 +1767,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
+        .interactiveCursorRoot(coordinator: window.cursorCoordinator)
 
         let hosting = PassthroughHostingView(rootView: applyNotchEnvironment(to: container))
         hosting.frame = NSRect(origin: .zero, size: stageSize)

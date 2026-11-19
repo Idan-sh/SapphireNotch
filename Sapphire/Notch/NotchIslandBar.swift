@@ -60,6 +60,8 @@ enum NotchIslandBar {
         case .notesPlayer: return .button(.notes)
         case .clipboardPlayer: return .button(.clipboard)
         case .focusSessionDetailView: return .button(.focusSession)
+        case .keepActiveDetail: return .button(.keepActive)
+        case .caffeinateDetail: return .button(.caffeine)
         case .multiAudio: return .button(.multiAudio)
         case .continuityDetail: return .button(.continuity)
         case .batteryDetailView: return .button(.battery)
@@ -77,6 +79,8 @@ enum NotchIslandBar {
         case .multiAudio: return .multiAudio
         case .continuity: return .continuityDetail
         case .battery: return .batteryDetailView
+        case .caffeine: return .caffeinateDetail
+        case .keepActive: return .keepActiveDetail
         default: return nil
         }
     }
@@ -91,6 +95,7 @@ enum NotchIslandBar {
         case .intelligenceLive, .spacer: return false
         case .focusSession: return settings.focusSessionIconEnabled
         case .caffeine: return settings.caffeinateEnabled
+        case .keepActive: return settings.keepActiveEnabled
         case .battery: return settings.batteryEstimatorEnabled
         case .continuity: return settings.continuityEnabled && settings.continuityShowPhoneBattery
         case .multiAudio: return settings.showMultiAudioIcon
@@ -99,7 +104,7 @@ enum NotchIslandBar {
     }
 
     private static let dropOrder: [NotchButtonType] = [
-        .pin, .caffeine, .battery, .continuity, .settings, .intelligence,
+        .pin, .keepActive, .caffeine, .battery, .continuity, .settings, .intelligence,
         .multiAudio, .focusSession, .clipboard, .notes, .fileShelf,
     ]
 
@@ -253,6 +258,7 @@ private struct NotchIslandBarTypeButton: View {
     let context: NotchExpandedChrome.Context
 
     @ObservedObject private var caffeineManager = CaffeineManager.shared
+    @ObservedObject private var keepActiveManager = KeepActiveManager.shared
     @EnvironmentObject private var batteryEstimator: BatteryEstimator
 
     var body: some View {
@@ -271,13 +277,22 @@ private struct NotchIslandBarTypeButton: View {
         case .caffeine:
             NotchIslandBarButton(
                 systemName: caffeineManager.isActive ? "cup.and.heat.waves.fill" : "cup.and.heat.waves",
-                isSelected: false,
+                isSelected: isSelected,
                 activeTint: caffeineManager.isActive ? Color.orange : nil,
-                help: caffeineManager.isActive ? "Keep Awake: On" : "Keep Awake"
+                help: caffeineManager.isActive ? "Caffeinate: On" : "Caffeinate"
             ) {
-                caffeineManager.toggle()
+                open(.caffeine)
             }
             .contextMenu { NotchCaffeinateMenu(caffeineManager: caffeineManager) }
+        case .keepActive:
+            NotchIslandBarButton(
+                systemName: keepActiveManager.isActive ? "person.wave.2.fill" : "person.wave.2",
+                isSelected: isSelected,
+                activeTint: keepActiveManager.isActive ? Color.green : nil,
+                help: keepActiveManager.isActive ? "Keep Active: On" : "Keep Active"
+            ) {
+                open(.keepActive)
+            }
         case .pin:
             NotchIslandBarButton(
                 systemName: context.isPinned.wrappedValue ? "pin.fill" : "pin",

@@ -456,7 +456,7 @@ final class AppsSettingsRevampTests: XCTestCase {
         let insecure = Data(#"{"updateUrl":"http://update.example.test","quality":"stable","commit":"0123456789abcdef"}"#.utf8)
         XCTAssertNil(InstalledAppUpdateSourceDetector.parseVSCodeProduct(data: insecure))
 
-        let missingCommit = Data(#"{"updateUrl":"https:
+        let missingCommit = Data(#"{"updateUrl":"https://update.example.test","quality":"stable"}"#.utf8)
         XCTAssertNil(InstalledAppUpdateSourceDetector.parseVSCodeProduct(data: missingCommit))
     }
 

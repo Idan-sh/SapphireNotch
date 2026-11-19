@@ -7,6 +7,7 @@
 import XCTest
 @testable import Sapphire
 
+#if !PUBLIC_BUILD
 final class SystemEnhanceHingeAnimationTests: XCTestCase {
     func testDesktopIsUntouchedAtAndAboveActivationAngle() {
         for angle in [105.0, 120.0, 180.0] {
@@ -200,3 +201,4 @@ final class SystemEnhanceHingeAnimationTests: XCTestCase {
         XCTAssertEqual(point.y, expected.y, accuracy: accuracy, file: file, line: line)
     }
 }
+#endif

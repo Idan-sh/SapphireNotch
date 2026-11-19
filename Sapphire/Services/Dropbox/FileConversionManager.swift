@@ -157,7 +157,7 @@ class FileConversionManager {
         let sourceFolder = source.deletingLastPathComponent()
         let directory: URL
         if !FileShelfManager.isVolatileLocation(source),
-           !source.path.contains("/com.shariq.Sapphire.FileShelf/"),
+           !source.path.contains("/com.idansh.Sapphire.FileShelf/"),
            fileManager.isWritableFile(atPath: sourceFolder.path) {
             directory = sourceFolder
         } else {
