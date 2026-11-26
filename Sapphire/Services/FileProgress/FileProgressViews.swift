@@ -38,6 +38,16 @@ enum FileProgressFormat {
     }
 }
 
+enum FileProgressLiveActivityMetrics {
+    /// Fixed download-island widths. Status text truncates inside them, so a
+    /// speed, unit, percent, or filename change cannot resize the notch.
+    static let columnWidth: CGFloat = 220
+    static let indicatorSide: CGFloat = 18
+    static let rowSpacing: CGFloat = 8
+    static let iconSide: CGFloat = 22
+    static var trailingWidth: CGFloat { columnWidth + rowSpacing + indicatorSide }
+}
+
 struct FileProgressAppGlyph: View {
     let app: FileProgressApp?
     let fallbackSymbol: String

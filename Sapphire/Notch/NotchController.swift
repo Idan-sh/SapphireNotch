@@ -842,6 +842,10 @@ struct NotchController: View {
             ))
         }
         let bottomKind = NotchActivityRegions.bottomKind(for: data)
+        let downloadLock: (leading: CGFloat, trailing: CGFloat)? = {
+            guard case .fileProgress = data else { return nil }
+            return (FileProgressLiveActivityMetrics.iconSide, FileProgressLiveActivityMetrics.trailingWidth)
+        }()
         return NotchActivityRegions(
             leading: piece(.leading),
             trailing: piece(.trailing),
@@ -860,6 +864,8 @@ struct NotchController: View {
             horizontalPadding: padding,
             centerGap: config.activityCenterGap,
             bandHeight: config.initialSize.height,
+            lockedLeadingWidth: downloadLock?.leading,
+            lockedTrailingWidth: downloadLock?.trailing,
             onSizeChange: { size in
                 guard self.measuredAutoContentSize != size else { return }
                 self.measuredAutoContentSize = size

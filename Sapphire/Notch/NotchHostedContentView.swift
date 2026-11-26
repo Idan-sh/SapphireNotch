@@ -122,6 +122,7 @@ final class NotchHostedContentView: NSView {
     private var blurRemovalGeneration = 0
     private var removalGeneration = 0
     var onFittingSizeChange: (() -> Void)?
+    private var lockedWidth: CGFloat?
 
     private static let blurFilterName = "notchContentBlur"
 
@@ -243,10 +244,16 @@ final class NotchHostedContentView: NSView {
         return CGSize(width: max(0, ceil(width)), height: max(0, ceil(height)))
     }
 
+    func lockWidth(_ width: CGFloat?) {
+        lockedWidth = width.map { ceil($0) }
+        applyFittingSizeIfNeeded()
+    }
+
     private func applyFittingSizeIfNeeded() {
         guard sizing == .fitting else { return }
-        let size = preferredContentSize
-        guard size != frame.size else { return }
+        var size = preferredContentSize
+        if let lockedWidth { size.width = lockedWidth }
+        guard size.width > 0, size.height > 0, size != frame.size else { return }
         setFrameSize(size)
         followView.frame = bounds
         transitionView.frame = followView.bounds

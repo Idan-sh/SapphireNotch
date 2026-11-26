@@ -374,7 +374,7 @@ struct FileProgressLiveActivityView {
             statusText = String(localized: "Ready")
         }
 
-        return HStack(spacing: 8) {
+        return HStack(spacing: FileProgressLiveActivityMetrics.rowSpacing) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(fileName)
                     .font(.system(size: 13, weight: .semibold))
@@ -383,30 +383,35 @@ struct FileProgressLiveActivityView {
                     .truncationMode(.middle)
 
                 Text(statusText)
-                    .font(.system(size: 11))
+                    .font(.system(size: 11).monospacedDigit())
                     .foregroundColor(.white.opacity(0.7))
                     .lineLimit(1)
+                    .truncationMode(.tail)
             }
-            .frame(maxWidth: 200, alignment: .leading)
+            .frame(width: FileProgressLiveActivityMetrics.columnWidth, alignment: .leading)
 
-            Spacer()
-
-            if let progressValue = progress {
-                if progressValue >= 1.0 {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
-                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            ZStack {
+                if let progressValue = progress {
+                    if progressValue >= 1.0 {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(.green)
+                            .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                    } else {
+                        FileCircularProgressIndicator(progress: progressValue, size: 12, lineWidth: 3.0)
+                            .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                    }
                 } else {
-                    FileCircularProgressIndicator(progress: progressValue, size: 12, lineWidth: 3.0)
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                 }
-            } else {
-                ProgressView()
-                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                    .frame(width: 18, height: 18)
-                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }
+            .frame(
+                width: FileProgressLiveActivityMetrics.indicatorSide,
+                height: FileProgressLiveActivityMetrics.indicatorSide
+            )
         }
+        .frame(width: FileProgressLiveActivityMetrics.trailingWidth, alignment: .leading)
     }
 
 }

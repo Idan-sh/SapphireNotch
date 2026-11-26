@@ -25,7 +25,23 @@ struct NotchActivityRegions {
     var horizontalPadding: CGFloat
     var centerGap: CGFloat
     var bandHeight: CGFloat
+    /// When set, the island uses these widths instead of the hosted view's measured size.
+    var lockedLeadingWidth: CGFloat? = nil
+    var lockedTrailingWidth: CGFloat? = nil
     var onSizeChange: (CGSize) -> Void
+
+    func measuredSize(leadingWidth: CGFloat, trailingWidth: CGFloat, bottomWidth: CGFloat? = nil, bottomHeight: CGFloat = 0) -> CGSize {
+        let leading = lockedLeadingWidth ?? leadingWidth
+        let trailing = lockedTrailingWidth ?? trailingWidth
+        let half = max(leading, trailing)
+        var width = half * 2 + centerGap + horizontalPadding * 2
+        var height = bandHeight
+        if let bottomWidth {
+            width = max(width, bottomWidth)
+            height += bottomHeight
+        }
+        return CGSize(width: ceil(width), height: ceil(height))
+    }
 
     struct Key: Equatable {
         var content: LiveActivityContent
@@ -122,14 +138,15 @@ final class NotchActivityRegionStage {
 
     var requiredSize: CGSize? {
         guard let regions, let leading = slots[.leading]?.current, let trailing = slots[.trailing]?.current else { return nil }
-        let half = max(leading.frame.width, trailing.frame.width)
-        var width = half * 2 + regions.centerGap + regions.horizontalPadding * 2
-        var height = regions.bandHeight
-        if let bottom = slots[.bottom]?.current {
-            width = max(width, bottom.frame.width)
-            height += bottom.frame.height
-        }
-        return CGSize(width: ceil(width), height: ceil(height))
+        let bottom = slots[.bottom]?.current
+        let size = regions.measuredSize(
+            leadingWidth: leading.frame.width,
+            trailingWidth: trailing.frame.width,
+            bottomWidth: bottom?.frame.width,
+            bottomHeight: bottom?.frame.height ?? 0
+        )
+        guard size.width > 1, size.height > 1 else { return nil }
+        return size
     }
 
     // MARK: Content
@@ -177,7 +194,7 @@ final class NotchActivityRegionStage {
 
     private var topRowWidth: CGFloat? {
         guard let regions, let leading = slots[.leading]?.current, let trailing = slots[.trailing]?.current else { return nil }
-        return ceil(max(leading.frame.width, trailing.frame.width) * 2 + regions.centerGap + regions.horizontalPadding * 2)
+        return regions.measuredSize(leadingWidth: leading.frame.width, trailingWidth: trailing.frame.width).width
     }
 
     private func update(
@@ -198,13 +215,25 @@ final class NotchActivityRegionStage {
             slot.current = host
             slot.identity = regions?.identity
             host.setRootView(wrap(view), key: nil)
+            pinWidth(kind, of: host)
             host.apply(effect, animation: nil)
             host.setHitTestable(true)
             host.present(fadeDuration: 0, curve: .linear)
             if animated { animateIn(host, slot: kind, style: style) } else { NotchRegionTransition.reset(host) }
         } else if keyChanged, let host = slot.current {
             host.setRootView(wrap(view), key: nil)
+            pinWidth(kind, of: host)
         }
+    }
+
+    private func pinWidth(_ kind: NotchActivityRegionSlot, of host: NotchHostedContentView) {
+        let width: CGFloat?
+        switch kind {
+        case .leading: width = regions?.lockedLeadingWidth
+        case .trailing: width = regions?.lockedTrailingWidth
+        case .bottom: width = nil
+        }
+        host.lockWidth(width)
     }
 
     private func takeSpare(for slot: Slot, family: Substring?) -> NotchHostedContentView {
