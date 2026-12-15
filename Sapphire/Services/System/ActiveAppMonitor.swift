@@ -26,7 +26,20 @@ final class WindowDragState: ObservableObject {
     @Published private(set) var cursorDisplayID: CGDirectDisplayID?
     private var modifierFlagsMonitorToken: UUID?
     private var dragPollingTimer: Timer?
+    private var dragEventMonitor: Any?
+    private var cursorMoveHandlers: [UUID: (CGPoint) -> Void] = [:]
+    private var lastNotifiedCursorLocation: CGPoint?
     private init() {}
+
+    func addCursorMoveHandler(_ handler: @escaping (CGPoint) -> Void) -> UUID {
+        let id = UUID()
+        cursorMoveHandlers[id] = handler
+        return id
+    }
+
+    func removeCursorMoveHandler(_ id: UUID) {
+        cursorMoveHandlers.removeValue(forKey: id)
+    }
 
     func beginDrag(
         bypassModifierIsPressed: Bool = NSEvent.modifierFlags.contains(.command)
@@ -53,10 +66,12 @@ final class WindowDragState: ObservableObject {
         stopModifierFlagsMonitoring()
         dragPollingTimer?.invalidate()
         dragPollingTimer = nil
+        stopDragEventMonitor()
         isDragging = false
         isSnapZoneDismissedForCurrentDrag = false
         isSnapZoneBypassModifierPressed = false
         cursorDisplayID = nil
+        lastNotifiedCursorLocation = nil
     }
 
     private func startDragPolling() {
@@ -67,6 +82,31 @@ final class WindowDragState: ObservableObject {
         timer.tolerance = 1.0 / 120.0
         RunLoop.main.add(timer, forMode: .common)
         dragPollingTimer = timer
+        startDragEventMonitor()
+    }
+
+    private func startDragEventMonitor() {
+        guard dragEventMonitor == nil else { return }
+        dragEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.noteCursorLocation(NSEvent.mouseLocation)
+            }
+        }
+    }
+
+    private func stopDragEventMonitor() {
+        guard let dragEventMonitor else { return }
+        NSEvent.removeMonitor(dragEventMonitor)
+        self.dragEventMonitor = nil
+    }
+
+    private func noteCursorLocation(_ location: CGPoint) {
+        guard isDragging, lastNotifiedCursorLocation != location else { return }
+        lastNotifiedCursorLocation = location
+        let handlers = Array(cursorMoveHandlers.values)
+        for handler in handlers {
+            handler(location)
+        }
     }
 
     private func pollDragState() {
@@ -80,10 +120,11 @@ final class WindowDragState: ObservableObject {
 
     private func updateCursorDisplay() {
         let location = NSEvent.mouseLocation
-        let displayID = NSScreen.screens.first(where: { $0.frame.contains(location) })?.displayID
+        let displayID = NotchDisplayTargeting.screen(containing: location)?.displayID
         if cursorDisplayID != displayID {
             cursorDisplayID = displayID
         }
+        noteCursorLocation(location)
     }
 
     private func startModifierFlagsMonitoring() {

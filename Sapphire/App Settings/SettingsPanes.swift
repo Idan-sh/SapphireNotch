@@ -4255,7 +4255,7 @@ struct SnapZonesSettingsView: View {
                     )
                     ToggleRow(
                         title: "Activate on Window Drag",
-                        description: "Show Snap Zones when dragging a window. Hold Command to temporarily hide them.",
+                        description: "Show Snap Zones when a window is dragged onto the app bar. Hold Command to temporarily hide them.",
                         isOn: $settings.settings.snapOnWindowDragEnabled
                     )
 

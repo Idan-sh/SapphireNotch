@@ -867,7 +867,7 @@ extension SettingsIndex {
         "sleepInClamshell": String(localized: "Keep your Mac awake while Sapphire's caffeinate mode is active, even with the lid closed."),
         "smartInboxEnabled": String(localized: "AI-independent Mail features: OTP detection and parcel tracking."),
         "snapDragEnabled": String(localized: "Show Snap Zones when dragging near the notch."),
-        "snapOnWindowDragEnabled": String(localized: "Show Snap Zones when dragging a window. Hold Command to temporarily hide them."),
+        "snapOnWindowDragEnabled": String(localized: "Show Snap Zones when a window is dragged onto the app bar. Hold Command to temporarily hide them."),
         "snippetsEnabled": String(localized: "Expand triggers as you type in any app."),
         "snippetsExpandAfterSpace": String(localized: "Off expands the moment the trigger completes."),
         "sportsCommentaryInLiveActivity": String(localized: "Scroll play-by-play updates under the score, similar to synced lyrics."),

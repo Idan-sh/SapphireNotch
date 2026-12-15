@@ -74847,8 +74847,12 @@
         }
       }
     },
+    "Show Snap Zones when a window is dragged onto the app bar. Hold Command to temporarily hide them." : {
+
+    },
     "Show Snap Zones when dragging a window. Hold Command to temporarily hide them." : {
       "comment" : "Settings interface",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

@@ -574,7 +574,7 @@ final class NotchHoverMonitor {
         self.mouseUpToken = nil
     }
 
-    func setExternalMouseDragActive(_ isActive: Bool) {
+    func setExternalMouseDragActive(_ isActive: Bool, endingDrag: Bool = true) {
         guard isExternalMouseDragActive != isActive else { return }
         isExternalMouseDragActive = isActive
 
@@ -588,6 +588,7 @@ final class NotchHoverMonitor {
             if probeWindow?.isArmedForMouseSequence != true {
                 stopDragMonitoring()
             }
+            guard endingDrag else { return }
             handlers?.onMouseDrag(false, location)
             handlers?.onMouseDragEnded(location)
         }

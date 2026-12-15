@@ -493,7 +493,7 @@ extension SettingsIndex {
         .init(key: "smartInboxEnabled", title: "Enable Smart Inbox", detail: "AI-independent Mail features: OTP detection and parcel tracking.", section: .notifications, range: nil, options: nil),
         .init(key: "snapActivationDelay", title: nil, detail: nil, section: .snapZones, range: nil, options: nil),
         .init(key: "snapDragEnabled", title: "Activate on Drag", detail: "Show Snap Zones when dragging near the notch.", section: .snapZones, range: nil, options: nil),
-        .init(key: "snapOnWindowDragEnabled", title: "Activate on Window Drag", detail: "Show Snap Zones when dragging a window. Hold Command to temporarily hide them.", section: .snapZones, range: nil, options: nil),
+        .init(key: "snapOnWindowDragEnabled", title: "Activate on Window Drag", detail: "Show Snap Zones when a window is dragged onto the app bar. Hold Command to temporarily hide them.", section: .snapZones, range: nil, options: nil),
         .init(key: "snapWindowAnimation", title: "Reposition & Resize", detail: nil, section: .snapZones, range: nil, options: SnapWindowAnimation.allCases.map(\.rawValue)),
         .init(key: "snapZoneViewMode", title: "Global Widget Style", detail: nil, section: .snapZones, range: nil, options: SnapZoneViewMode.allCases.map(\.rawValue)),
         .init(key: "snippetsEnabled", title: "Enable Text Snippets", detail: "Expand triggers as you type in any app.", section: .clipboard, range: nil, options: nil),
